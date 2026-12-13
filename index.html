@@ -170,7 +170,8 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
 #pk-lv.on{display:flex}
 #pk-lv .lh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;color:#fff;font:14px 'Dela Gothic One',sans-serif;background:linear-gradient(90deg,#ff3b6b,#ffb03b,#3bc4ff,#9b3bff);background-size:200% 100%;animation:rb 2s linear infinite}
 #pk-lv .lh button{padding:5px 12px;font:13px system-ui,sans-serif;font-weight:700;border:none;background:#fff;color:#1a1440;border-radius:999px}
-#pk-lv video{flex:1;min-height:0;width:100%;object-fit:contain;background:transparent;filter:drop-shadow(0 0 12px #ff3bd2)}
+#pk-lv .lvb{position:relative;flex:1;min-height:0;display:flex;justify-content:center}
+#pk-lv .lvb iframe{height:100%;aspect-ratio:9/16;max-width:100%;border:0;border-radius:10px;box-shadow:0 0 0 3px #fff,0 0 22px #ff3bd2}
 #pk-lv small{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 2px #000;display:none}
 #pk-lv small.on{display:block;animation:pl .6s ease-in-out infinite}
 #pk .pol.w img{aspect-ratio:16/9;object-position:center}
@@ -278,8 +279,11 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
 #pk .dc div{flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;padding:3px 0;border-radius:5px;background:repeating-linear-gradient(90deg,#120406 0 2px,#0a0203 2px 4px)}
 #pk .dc small{font-size:10px;font-weight:700;color:#ffb3bd}
 #pk .dc span{font:24px/1 'Dela Gothic One',sans-serif;color:#ff2340;text-shadow:0 0 6px #ff2340,0 0 14px #ff234099;min-width:1.4em;text-align:right;letter-spacing:.04em}
-#pk .dc div:nth-child(2) span{color:#7fb6ff;text-shadow:0 0 6px #3b8cff,0 0 14px #3b8cff99}
-#pk .dc div:nth-child(3) span{color:#ffd23b;text-shadow:0 0 6px #ffb03b,0 0 14px #ffb03b99}
+#pk .dc div{flex-direction:column;align-items:center;gap:0}
+#pk .dc span{font-size:22px;text-align:center}
+#pk .dc div:nth-child(1) span{color:#fff;text-shadow:0 0 6px #fff8}
+#pk .dc div:nth-child(3) span{color:#7fb6ff;text-shadow:0 0 6px #3b8cff,0 0 14px #3b8cff99}
+#pk .dc div:nth-child(4) span{color:#ffd23b;text-shadow:0 0 6px #ffb03b,0 0 14px #ffb03b99}
 #pk .dc em{font-style:normal;font-size:10px;color:#888}
 #pk .nw{display:flex;align-items:center;gap:8px;margin:0 4px 8px;padding:6px 10px;border-radius:8px;background:#050506;box-shadow:inset 0 0 0 2px #2b2e35,inset 0 3px 8px #000;color:#ffb03b;min-height:42px}
 #pk .nw b{font:22px/1 'Dela Gothic One',sans-serif;color:#ffd23b;text-shadow:0 0 6px #ffb03b,0 0 14px #ffb03b88;white-space:nowrap}
@@ -288,12 +292,31 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
 #pk .nw small{display:block;font-size:11px;color:#ffcf8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pk .nw em{font-style:normal;font:12px 'Dela Gothic One',sans-serif;color:#9aa1ab;white-space:nowrap}
 #pk .nw.flash b,#pk .nw.flash span{animation:pl .3s ease-in-out 3}
+#pk-pre{position:absolute;inset:0;z-index:24;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,#0a1a3aee,#000f)}
+#pk-pre.on{display:flex}
+#pk-pre>div{width:88%;text-align:center;color:#fff}
+#pk-pre em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#bfe9ff;letter-spacing:.15em}
+#pk-pre small{display:block;margin-top:10px;font-size:14px;font-weight:700}
+#pk-pre b{display:block;font:clamp(64px,24vw,110px)/1 'Dela Gothic One',sans-serif;color:#fff;text-shadow:0 0 12px #3bc4ff,0 0 30px #3bc4ff}
+#pk-pre b i{font-style:normal;font-size:.35em;margin-left:4px}
+#pk-pre span{display:block;margin:4px 0 10px;font-size:14px;font-weight:700;color:#ffd23b}
+#pk-pb{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0 auto;max-width:260px;padding:10px 12px;border-radius:10px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff33;font-size:13px;text-align:left}
+#pk-pb b{font:13px system-ui,sans-serif;font-weight:700;text-align:right;color:#fff;text-shadow:none;display:inline}
+#pk [hidden]{display:none!important}
+#pk-pl{flex:1;min-height:0;width:100%;margin:8px auto 0;max-height:58vh;max-height:calc(100% - 90px);overflow-y:auto;text-align:left;font-size:12px;border-radius:10px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff33;padding:6px 10px;-webkit-overflow-scrolling:touch}
+#pk-pre>div{max-height:94%;display:flex;flex-direction:column}
+#pk-pl .pd{padding:5px 0;border-bottom:1px solid #ffffff22}
+#pk-pl .pd b{display:inline;font:14px 'Dela Gothic One',sans-serif;color:#ffd23b;text-shadow:none;margin-right:6px}
+#pk-pl .pd span{display:inline;margin:0;font-size:11px;color:#bfe9ff;font-weight:400}
+#pk-pl .pd div{display:flex;justify-content:space-between;color:#fff;font-weight:700;padding-left:8px}
+#pk-pre p{margin:12px 0 0;font-size:12px;color:#bfe9ff}
 #pk-in{position:absolute;inset:0;z-index:22;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,#0a1a3acc,#000e)}
 #pk-in.on{display:flex}
 #pk-in>div{width:84%;text-align:center;padding:16px 10px;border-radius:14px;background:linear-gradient(#123b8c,#0a1a3a);box-shadow:0 0 0 3px #d8dde6,0 0 0 5px #6b7280,0 0 30px #3bc4ff;animation:pop .35s}
 #pk-in em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#bfe9ff;letter-spacing:.15em}
 #pk-in b{display:block;margin:4px 0;font:clamp(44px,15vw,72px)/1 'Dela Gothic One',sans-serif;color:#fff;text-shadow:0 0 10px #3bc4ff,0 0 24px #3bc4ff}
 #pk-in span{display:block;font:clamp(16px,5vw,22px)/1.3 'Dela Gothic One',sans-serif;color:#ffd23b;word-break:keep-all;text-wrap:balance}
+#pk-in small .ap{display:block;margin-bottom:6px;font:clamp(26px,9vw,40px)/1 'Dela Gothic One',sans-serif;color:#fff;text-shadow:0 0 10px #ff3bd2}
 #pk-in small{display:block;margin-top:8px;font-size:13px;font-weight:700;color:#fff;line-height:1.5;word-break:keep-all;text-wrap:balance}
 #pk-kp{position:absolute;inset:0;z-index:23;display:none;overflow:hidden;border-radius:8px;font-family:'Hachi Maru Pop',system-ui,sans-serif;background:#2a2a2e}
 #pk-kp .scr{position:absolute;left:5%;right:5%;top:12%;bottom:12%;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 6px #1a1a1d,0 0 0 8px #555,0 8px 20px #000a}
@@ -416,6 +439,22 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
 #pk .bgr{display:flex;align-items:center;gap:8px;margin:5px 0}
 #pk .bgr.vol{font-size:12px;color:var(--text-secondary);margin:0 2px 6px}
 #pk .bgr.vol input{flex:1;min-width:80px}
+#pk-dt{margin:4px 0 10px}
+#pk-dt>p{margin:0 2px 6px;font-size:14px;font-weight:700;color:var(--text-primary)}
+#pk .dday{margin-bottom:8px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--surface-1);transition:box-shadow .3s}
+#pk .dday.now{box-shadow:0 0 0 3px #ff3b6b}
+#pk .dday h4{margin:0;padding:6px 10px;font-size:13px;color:#fff;background:linear-gradient(90deg,#123b8c,#2f7fe0);display:flex;justify-content:space-between;gap:8px}
+#pk .dday h4 small{font-weight:400;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pk .dday table{width:100%;border-collapse:collapse;font-size:13px;color:var(--text-primary)}
+#pk .dday th{white-space:nowrap;font-size:11px;font-weight:400;color:var(--text-secondary);text-align:right;padding:3px 10px 0}
+#pk .dday th:first-child{text-align:left}
+#pk .dday td{padding:4px 10px;border-top:1px solid var(--border);text-align:right;white-space:nowrap}
+#pk .dday td:first-child{text-align:left;width:100%}
+#pk .dday td.w{color:var(--text-success);font-weight:700}
+#pk .dday td.z{color:var(--text-muted)}
+#pk .dday td.q{color:var(--text-muted)}
+#pk .dday tr.hit td{animation:rowhit 1.2s}
+@keyframes rowhit{0%{background:#ffd23b66}100%{background:transparent}}
 #pk-lg{list-style:none;margin:6px 0 0;padding:0;font-size:13px;max-height:240px;overflow:auto}
 #pk-lg li{padding:6px 2px;border-bottom:1px solid var(--border);animation:pop .3s}
 #pk-lg small{color:var(--text-secondary)}
@@ -450,7 +489,7 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
 <div id="pk">
  <div class="cab">
  <div class="top"><small>13thシングル 当落発表</small><b>君の青に成る</b></div>
- <div class="dc"><div><small>当選</small><span id="pk-n">0</span><em>枚</em></div><div><small>落選</small><span id="pk-x">0</span><em>枚</em></div><div><small>RUSH</small><span id="pk-dr">0</span><em>連</em></div></div>
+ <div class="dc"><div><small>申込</small><span id="pk-ap">0</span><em>枚</em></div><div><small>当選</small><span id="pk-n">0</span><em>枚</em></div><div><small>落選</small><span id="pk-x">0</span><em>枚</em></div><div><small>未発表</small><span id="pk-rm2">0</span><em>枚</em></div></div>
  <div class="nw"><b id="pk-nwd">--/--</b><div><span id="pk-nwv">ボタンを押してスタート</span><small id="pk-nwm">全19回の抽選を発表します</small></div><em id="pk-nwn"></em></div>
  <div class="frame"><i class="led l"></i><i class="led r"></i>
  <div id="pk-st">
@@ -473,7 +512,7 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
   <div id="pk-sc"></div>
   <div id="pk-kp"></div>
   <svg width="0" height="0" style="position:absolute"><filter id="kpw"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></svg>
-  <div id="pk-lv"><div class="lh"><span>LIVE BONUS <span id="pk-lr">ROUND 1</span></span><button id="pk-lx">スキップ ▶</button></div><video id="pk-lvv" playsinline preload="auto"></video><small id="pk-lh">タップすると音が出ます</small></div>
+  <div id="pk-lv"><div class="lh"><span>LIVE BONUS <span id="pk-lr">ROUND 1</span></span><button id="pk-lx">スキップ ▶</button></div><div class="lvb"><iframe id="pk-lvf" title="BONUS" allow="autoplay; encrypted-media"></iframe></div><small id="pk-lh">映像をタップすると音が出ます</small></div>
   <div id="pk-tl"></div>
   <div id="pk-nu"></div>
   <img id="pk-ma" alt="">
@@ -484,6 +523,7 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
   <div id="pk-rs"><b></b></div>
   <div id="pk-ty">ありがとう</div>
   <div id="pk-ren"></div>
+  <div id="pk-pre" class="on"><div><em>13thシングル 抽選結果発表</em><small>日程ごとの申込</small><div id="pk-pl"></div><b id="pk-pa" hidden></b><span id="pk-pc" hidden></span><div id="pk-pb" hidden></div><p>スタートを押すと、1回ずつ当落を発表します</p></div></div>
   <div id="pk-in"><div><em></em><b></b><span></span><small></small></div></div>
   <div id="pk-bt"></div>
   <div id="pk-cf"></div>
@@ -503,6 +543,7 @@ body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px
  <div class="ctl"><button id="pk-sk">一気に見る</button><button id="pk-go">スタート</button><button id="pk-snd">BGM＋効果音</button></div>
  </div>
  <label class="bgr mvt"><input type="checkbox" id="pk-mvon" checked> 大当りでLIVE映像を流す</label>
+ <div id="pk-dt"><p>日程ごとの申込と当選</p><div class="dtb" id="pk-dtb"></div></div>
  <ul id="pk-lg"></ul>
  <div id="pk-al"><p>思い出アルバム</p><div class="ag"></div><div class="ag2"></div></div>
  <div id="pk-sn"><p>谷崎早耶さんの投稿</p><div id="pk-snb"></div><small id="pk-snm"></small><div class="snl"><a href="https://x.com/tanizaki_saya" target="_blank" rel="noopener">X @tanizaki_saya</a><a href="https://www.instagram.com/tanizaki_saya__/" target="_blank" rel="noopener">Instagram @tanizaki_saya__</a></div></div>
@@ -605,8 +646,11 @@ const fx={
 };
 function sndOn(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}if(AC&&AC.state==='suspended')AC.resume();SND=!!AC}
 // ---- BGM: TikTokの公式埋め込みプレーヤーの音をずっと流す(ぬいぐるみの当落アニメのときだけ止める)
-const BGMTK='7706262463238376705';
-const lvw=$('lv'),lvv=$('lvv'),tkb=$('tkbf');
+const BGMTK='7717241594847530292',BONTK='7621911247977467157';
+const lvw=$('lv'),lvv=document.createElement('video'),tkb=$('tkbf'),lvf=$('lvf');
+lvf.src='https://www.tiktok.com/player/v1/'+BONTK+'?autoplay=0&loop=1&music_info=0&description=0&rel=0&controls=0&volume_control=0&play_button=1&fullscreen_button=0&timestamp=0';
+let bnPlaying=false,bnMuted=true,bnEnded=false;
+function bnCmd(type,value){try{lvf.contentWindow.postMessage({'x-tiktok-player':true,type,value},'*')}catch(_){}}
 tkb.src='https://www.tiktok.com/player/v1/'+BGMTK+'?autoplay=1&loop=1&music_info=1&description=0&rel=0&controls=1&volume_control=1&play_button=1&fullscreen_button=0&timestamp=0';
 let mode=0,WANT=true,BGMON=true,bgmWant=true,tkPlaying=false,tkMuted=true,tkReady=false;
 const MODES=['BGM＋効果音','効果音だけ','音 OFF'];
@@ -615,6 +659,7 @@ function tkSync(){if(bgmWant&&BGMON){tkCmd('unMute');tkCmd('play')}else tkCmd('p
 function tkHint(){const h=$('tkbs');if(!BGMON){h.textContent='BGMはオフです';return}if(!bgmWant){h.textContent='ぬいぐるみ演出中は一時停止';return}
  const need=!(tkPlaying&&!tkMuted);h.textContent=need?'▶ 左をタップでBGM再生':'♪ BGM再生中';$('tkb').classList.toggle('need',need);const sb=$('snd');sb.textContent=need&&BGMON?'♪ BGMを流す':MODES[mode];sb.classList.toggle('need',need&&BGMON)}
 addEventListener('message',e=>{let o=e.data;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){return}}if(!o||!o['x-tiktok-player'])return;
+ if(e.source===lvf.contentWindow){if(o.type==='onStateChange'){bnPlaying=o.value===1;if(o.value===0)bnEnded=true}if(o.type==='onMute')bnMuted=!!o.value;$('lh').className=lvw.className==='on'&&(bnMuted||!bnPlaying)?'on':'';return}
  if(o.type==='onPlayerReady'){tkReady=true;tkSync()}
  if(o.type==='onStateChange')tkPlaying=o.value===1;
  if(o.type==='onMute')tkMuted=!!o.value;
@@ -813,18 +858,40 @@ async function kuraPon(win,p){
  }
  await kpCard(win,p);kpMusic(false);kp.onclick=null;kp.className='';kp.innerHTML='';bgmPause(false)}
 function fitText(el,max,min){let f=max;el.style.fontSize=f+'px';while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
+// 日程(日付)ごとに、誰の何部に何枚申し込んで何枚当たったかをまとめる
+const MORD={t:0,n:1},KORD=['個別','オンライン','2S撮影会','2S写真会'];
+let DAYS=[];
+function buildDays(){DAYS=[];const idx={};S.forEach((s,i)=>{let d=idx[s[0]];if(!d){d=idx[s[0]]={d:s[0],v:[],slots:{}};DAYS.push(d)}
+ const vn=s[1].replace(/・/g,' ');if(!d.v.includes(vn))d.v.push(vn);
+ s[2].forEach(([k,m,p,c])=>{const key=m+'|'+k+'|'+p;const o=d.slots[key]||(d.slots[key]={m,k,p,ap:0,win:0,pend:0});o.ap+=c;o.pend+=c})});
+ DAYS.forEach(d=>d.list=Object.values(d.slots).sort((a,b)=>MORD[a.m]-MORD[b.m]||KORD.indexOf(a.k)-KORD.indexOf(b.k)||parseInt(a.p)-parseInt(b.p)))}
+function dayHTML(d){const venue=[...new Set(d.v.join(' ').split(' ').filter(x=>x&&!/^(個別お話し会|2S撮影会|2S写真会|オンライン|オンラインお話し会)$/.test(x)))].join(' ')||'';
+ return '<div class="dday" data-d="'+d.d+'"><h4><span>'+d.d+'</span><small>'+(venue||'オンライン')+'</small></h4><table><tr><th>メンバー・部</th><th>申込</th><th>当選</th></tr>'+
+ d.list.map((o,j)=>{const cell=o.pend===o.ap?'<td class="q">未発表</td>':o.pend>0?'<td class="'+(o.win?'w':'z')+'">'+o.win+'＋?</td>':'<td class="'+(o.win?'w':'z')+'">'+o.win+'</td>';
+  return '<tr data-j="'+j+'"><td>'+NM[o.m]+' '+o.k+' '+o.p+'</td><td>'+o.ap+'</td>'+cell+'</tr>'}).join('')+'</table></div>'}
+function drawDays(hit){$('dtb').innerHTML=DAYS.map(dayHTML).join('');if(hit){const el=$('dtb').querySelector('[data-d="'+hit.d+'"]');if(el){el.classList.add('now');hit.keys.forEach(j=>{const r=el.querySelector('tr[data-j="'+j+'"]');if(r)r.classList.add('hit')})}}}
+function dayAnnounce(s,win){const d=DAYS.find(x=>x.d===s[0]);if(!d)return;const keys=[];s[2].forEach(([k,m,p,c])=>{const o=d.slots[m+'|'+k+'|'+p];o.pend-=c;if(win)o.win+=c;keys.push(d.list.indexOf(o))});drawDays({d:d.d,keys})}
+function dayFocus(s){const el=$('dtb').querySelector('[data-d="'+s[0]+'"]');$('dtb').querySelectorAll('.dday.now').forEach(e=>e.classList.remove('now'));if(el)el.classList.add('now')}
+function slotLines(s){return s[2].map(([k,m,p,c])=>NM[m]+' '+k+' '+p+'　'+c+'枚')}
+function preShow(){ // スタート前に申込の内訳を出す
+ const by={},mem={t:0,n:0};S.forEach(s=>s[2].forEach(([k,m,,c])=>{by[k]=(by[k]||0)+c;mem[m]+=c}));
+ $('pl').innerHTML=DAYS.map(d=>'<div class="pd"><b>'+d.d+'</b><span>'+d.v.join('・')+'</span>'+d.list.map(o=>'<div><span style="color:#fff;font-size:12px;font-weight:700">'+NM[o.m]+' '+o.k+' '+o.p+'</span><span style="color:#fff">'+o.ap+'枚</span></div>').join('')+'</div>').join('');
+ $('pa').innerHTML=APPLY+'<i>枚</i>';$('pc').textContent='全'+S.length+'回の抽選';
+ $('pb').innerHTML=Object.entries(by).map(([k,v])=>'<span>'+k+'</span><b>'+v+'枚</b>').join('')+'<span>谷崎さん</span><b>'+mem.t+'枚</b><span>永田さん</span><b>'+mem.n+'枚</b>';
+ $('ap').textContent=APPLY;remain()}
 function crowd(){const c=$('cr');c.innerHTML='';for(let j=0;j<18;j++){const e=document.createElement('img');e.src=j%3?PL[rnd(0,PL.length-1)]:IMG[j%2?'n':'t'];e.style.top=rnd(40,260)+'px';e.style.animationDelay=(j*.07)+'s';e.style.height=rnd(40,74)+'px';c.appendChild(e)}fx.gj();fx.roll(1.2)}
 function confetti(n=90){const c=$('cf'),C=['#ff3b6b','#ffd34d','#3bc4ff','#3bff8a','#c43bff','#fff'];for(let j=0;j<n;j++){const e=document.createElement('i');e.style.left=rnd(0,100)+'%';e.style.background=C[j%C.length];e.style.setProperty('--x',rnd(-90,90)+'px');e.style.setProperty('--r',rnd(-720,720)+'deg');e.style.animationDelay=(Math.random()*.8)+'s';c.appendChild(e)}setTimeout(()=>{for(let j=0;j<n&&c.firstChild;j++)c.firstChild.remove()},3000)}
 function rain(on){const c=$('cf');if(!on){c.querySelectorAll('.rn').forEach(e=>e.remove());return}for(let j=0;j<34;j++){const e=document.createElement('i');e.className='rn';e.style.left=rnd(0,100)+'%';e.style.animationDelay=(-Math.random()*.7)+'s';e.style.animationDuration=(.5+Math.random()*.4)+'s';c.appendChild(e)}}
-let CT=0;function count(to){const from=total,tk=++CT;total=to;const el=$('n');if(FAST){el.textContent=to;return}const t0=performance.now();const f=t=>{if(tk!==CT)return;const p=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-function addLost(n){lost+=n;$('x').textContent=lost}
+let CT=0;function count(to){const from=total,tk=++CT;total=to;remain();const el=$('n');if(FAST){el.textContent=to;return}const t0=performance.now();const f=t=>{if(tk!==CT)return;const p=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function addLost(n){lost+=n;$('x').textContent=lost;remain()}
+const APPLY=TOTAL+LOST;function remain(){$('rm2').textContent=Math.max(0,APPLY-total-lost)}
 function detail(s){const g={};s[2].forEach(([k,m,p,n])=>{const key=k+(m?' '+NM[m]:'');(g[key]=g[key]||[]).push(p+'×'+n)});return Object.entries(g).map(([k,v])=>k+' '+v.join('・')).join(' / ')}
-function log(s,p){const li=document.createElement('li');li.innerHTML='<b>'+s[0]+'</b> '+s[1]+' '+(p.win?'<span class="w">当選 '+p.n+'枚</span>':'<span class="x">落選 '+p.n+'枚</span>')+'<br><small>'+detail(s)+'</small>';$('lg').prepend(li)}
+function log(s,p){dayAnnounce(s,p.win);const li=document.createElement('li');li.innerHTML='<b>'+s[0]+'</b> '+s[1]+' '+'申込'+p.n+'枚 → '+(p.win?'<span class="w">当選 '+p.n+'枚</span>':'<span class="x">当選 0枚（落選）</span>')+'<br><small>'+detail(s)+'</small>';$('lg').prepend(li)}
 function pushWait(k,label='PUSH!!',ms=5000){if(FAST)return Promise.resolve();go.disabled=false;go.textContent=label;go.className='push k'+k;return new Promise(r=>{let t;pushR=()=>{clearTimeout(t);pushR=null;go.disabled=true;go.className='';go.textContent='抽選中…';r()};t=setTimeout(()=>pushR&&pushR(),ms)})}
 function reset(){hide();stage('');ci.className='';su.className='';tt.className='';tb.className='';bb.className='';lp.className='';$('gj').className='';$('cr').innerHTML='';rain(false);RM=false;movie(false,[]);$('ly').className='';$('nu').innerHTML='';scene('');$('tl').className='';$('ph2').className='';$('ca').className='';$('rs').className='';$('pw').className='';$('rb').className='';$('tp').className='';$('tpf').removeAttribute('src')}
 async function loseScreen(s,p){
  clearInterval(spinT);bgmTo('lose');phase('ハズレ','lose');tt.className='';stage('lose');rain(true);fx.lose();
- big('落選…<small>'+s[0]+' '+s[1]+'　−'+p.n+'枚'+(ren>=2?'<br>ノイミーRUSH '+ren+'連で終了':'')+'</small>','#6b7cff','#cfd3ff','crk');ren=0;renShow();
+ big('落選…<small>'+s[0]+'<br>'+slotLines(s).join('<br>')+'<br>→ 当選0枚'+(ren>=2?'<br>ノイミーRUSH '+ren+'連で終了':'')+'</small>','#6b7cff','#cfd3ff','crk');ren=0;renShow();
  movie(false,[]);$('mt').className='ms l show sad';$('mn').className='ms rt show sad';
  const m=p.ms[rnd(0,p.ms.length-1)];await sl(600);bb.className='';say(m,LOSEL[m][rnd(0,2)]);addLost(p.n);
  if(FAST)return;nuiLine([IMG.pt,IMG.pn],'fin');await sl(900);nuiSay(0,'つぎがあるよ','fin');await sl(900);nuiSay(1,'元気だして','fin');
@@ -832,7 +899,7 @@ async function loseScreen(s,p){
 async function winScreen(s,p,v){
  clearInterval(spinT);movie(false,[]);rl.forEach(r=>{r.classList.remove('sp','slow','zr');r.classList.add('lk');setG(r,v)});stopR(rl[1],v);rl[1].classList.add('lk');
  bgmTo('win');scene('live');phase('大当り','win');tt.className='';flash(1);shake(1);stage('b5');lamp(5);fx.kyu(1.1);fx.win();
- ren++;maxRen=Math.max(maxRen,ren);renShow();big('当選!!<small>'+s[0]+' '+p.n+'枚 GET</small>','#ff3bd2','#fff23b');confetti(p.n>=7?150:90);count(total+p.n);
+ ren++;maxRen=Math.max(maxRen,ren);renShow();big('当選!!<small>'+s[0]+'<br>'+slotLines(s).join('<br>')+'<br>→ '+p.n+'枚 当選</small>','#ff3bd2','#fff23b');confetti(p.n>=7?150:90);count(total+p.n);
  p.ms.forEach(m=>$(m==='t'?'mt':'mn').classList.add('show','star'));
  const m=p.ms[rnd(0,p.ms.length-1)];await sl(500);say(m,WINL[m][rnd(0,2)]);
  if(FAST)return;
@@ -850,7 +917,7 @@ async function spin(i){
  // 今どの日の抽選かを表示
  {const det=detail(s),n=sum(s);$('nwd').textContent=s[0];$('nwv').textContent=s[1];$('nwm').textContent=det+' ／ '+n+'枚';$('nwn').textContent=(i+1)+'/'+S.length;
   const nw=document.querySelector('#pk .nw');nw.classList.remove('flash');void nw.offsetWidth;nw.classList.add('flash');
-  if(!FAST){const w=$('in');w.querySelector('em').textContent='第'+(i+1)+'回 抽選 （全'+S.length+'回）';w.querySelector('b').textContent=s[0];w.querySelector('span').textContent=s[1];w.querySelector('small').innerHTML=det.split(' / ').join('<br>')+'<br>申込 '+n+'枚';w.className='on';tn(880,.08,'square',.05);tn(1320,.1,'square',.05,.08);await sl(1800);w.className=''}}
+  if(!FAST){const w=$('in');w.querySelector('em').textContent='第'+(i+1)+'回 抽選 （全'+S.length+'回）';w.querySelector('b').textContent=s[0];w.querySelector('span').textContent=s[1];dayFocus(s);w.querySelector('small').innerHTML='<span class="ap">申込 '+n+'枚</span>'+slotLines(s).join('<br>')+'<!--'+'-->';w.className='on';tn(880,.08,'square',.05);tn(1320,.1,'square',.05,.08);await sl(1800);w.className=''}}
  $('ev').innerHTML='<b>'+s[0]+'</b> '+s[1];$('no').textContent=(i+1)+'/'+S.length;
  // 1. 保留(入賞時の先読み)
  phase('保留');p.cur=p.h0;const hd=holds(i);fx.hold();
@@ -921,16 +988,15 @@ async function spin(i){
 }
 // ---- 大当り中のMV(BGMプレーヤーをステージの上に大きく映す)
 let MVON=true,mvN=0,mvSkip=null,ren=0,maxRen=0;
-function renShow(){$('dr').textContent=ren;const e=$('ren');if(ren>=2){e.textContent='ノイミーRUSH '+ren+'連';e.className='';void e.offsetWidth;e.className='on'}else e.className=''}
+function renShow(){const e=$('ren');if(ren>=2){e.textContent='ノイミーRUSH '+ren+'連';e.className='';void e.offsetWidth;e.className='on'}else e.className=''}
 let lvN=0;
-async function liveRound(){ // 自分で撮ったライブ映像を音ありで流す
- mvN++;lvv.src=LIVE[lvN++%LIVE.length];lvv.currentTime=0;lvv.muted=true;
- lvw.className='on';$('lh').className='';const rd=$('lr');let r=1,pt=0;rd.textContent='ROUND 1';
- try{await lvv.play()}catch(_){lvv.muted=true;try{await lvv.play()}catch(_){}}
- 
- const rt=setInterval(()=>{r=Math.min(10,r+1);rd.textContent='ROUND '+r;},1200);
- await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);mvSkip=null;res()};const t=setTimeout(fin,15000);lvv.onended=fin;lvv.onerror=fin;mvSkip=fin});
- clearInterval(rt);try{lvv.pause()}catch(_){}lvw.className='';
+async function liveRound(){ // 当たったあとのボーナス映像(TikTokの埋め込み)。流している間だけBGMを止める
+ mvN++;bgmPause(true);bnEnded=false;lvw.className='on';const rd=$('lr');let r=1;rd.textContent='ROUND 1';
+ bnCmd('seekTo',0);bnCmd('unMute');bnCmd('play');setTimeout(()=>{bnCmd('unMute');bnCmd('play')},600);
+ setTimeout(()=>{$('lh').className=lvw.className==='on'&&(bnMuted||!bnPlaying)?'on':''},1500);
+ const rt=setInterval(()=>{r=Math.min(10,r+1);rd.textContent='ROUND '+r},1500);
+ await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);clearInterval(ck);mvSkip=null;res()};const t=setTimeout(fin,15000);const ck=setInterval(()=>{if(bnEnded)fin()},300);mvSkip=fin});
+ clearInterval(rt);bnCmd('pause');lvw.className='';$('lh').className='';bgmPause(false);
 }
 lvw.onclick=e=>{if(e.target.id==='pk-lx'){if(mvSkip)mvSkip();return}};
 async function mvRound(){if(FAST||!MVON)return;await liveRound()}
@@ -962,24 +1028,24 @@ async function finale(){
  reset();if(!FAST){$('ty').className='on';await sl(2000);$('ty').className=''}clearInterval(spinT);$('ev').innerHTML='<b>結果発表</b> 全'+S.length+'抽選';$('nwd').textContent='結果';$('nwv').textContent='全'+S.length+'回の当落';$('nwm').textContent='当選 '+TOTAL+'枚 ／ 落選 '+LOST+'枚';$('nwn').textContent='';phase('結果','win');$('no').textContent='';$('hq').innerHTML='';
  setTimeout(()=>{clearInterval(spinT);rl.forEach(r=>{r.className='r lk n7';r.textContent=7})},350);
  bgmTo('win');scene('live');stage('b6');lamp(6);$('mt').className='ms l star';$('mn').className='ms rt star';ren=0;renShow();{const l=shuf(PL.slice(2)).slice(0,3);nuiLine([l[0],IMG.pt,IMG.pn,l[1],l[2]],'fin');setTimeout(()=>nuiSay(1,'ありがとう！','fin'),1600);setTimeout(()=>nuiSay(2,'またね〜！','fin'),3000)}
- FAST=false;flash(1);fx.win();big('合計 '+TOTAL+'枚 当選!!<small>落選 '+LOST+'枚 ／ 当選率 '+Math.round(TOTAL/(TOTAL+LOST)*100)+'%'+(maxRen>=2?'<br>最大 '+maxRen+'連':'')+'</small>','#ff3bd2','#fff23b');confetti(160);CT++;total=TOTAL;$('n').textContent=TOTAL;lost=LOST;$('x').textContent=LOST;
+ FAST=false;flash(1);fx.win();big('結果発表<small>日程ごとの当選は<br>下の一覧で確認できます<br>（合計 当選'+TOTAL+'枚／申込'+APPLY+'枚）</small>','#ff3bd2','#fff23b');setTimeout(()=>$('dt').scrollIntoView({behavior:'smooth',block:'start'}),2500);remain();confetti(160);CT++;total=TOTAL;$('n').textContent=TOTAL;lost=LOST;$('x').textContent=LOST;
  go.disabled=false;go.className='';go.textContent='もう一回見る';run=false;
  if(!$('tk1').src){$('tk1').src=tkURL(TK.a,0);$('tk2').src=tkURL(TK.b,0);$('tk3').src=tkURL(TK.c,0);$('tk4').src=tkURL(TK.d,0);$('tk5').src=tkURL(TK.e,0);$('tk6').src=tkURL(TK.f,0)}$('tk').className='on';const ag=$('al').querySelector('.ag');if(!ag.children.length){ag.innerHTML=SS.concat(EV).map(x=>pol(x)).join('');$('al').querySelector('.ag2').innerHTML=ON.map(x=>pol(x,'','',1)).join('')}$('al').className='on';social();
 }
 async function start(){
- if(run)return;run=true;FAST=false;total=0;lost=0;ren=0;maxRen=0;renShow();$('n').textContent=0;$('x').textContent=0;$('lg').innerHTML='';P=S.map(plan);
+ if(run)return;run=true;FAST=false;total=0;lost=0;$('pre').className='';buildDays();drawDays();$('n').textContent=0;$('x').textContent=0;remain();ren=0;maxRen=0;renShow();$('n').textContent=0;$('x').textContent=0;$('lg').innerHTML='';P=S.map(plan);
  go.disabled=true;go.textContent='抽選中…';
  for(let i=0;i<S.length;i++){
   if(FAST){const p=P[i];log(S[i],p);if(p.win){count(total+p.n);ren++;maxRen=Math.max(maxRen,ren)}else{addLost(p.n);ren=0}continue}
   await spin(i);
  }
- finale();$('dr').textContent=maxRen;
+ finale();
 }
 tb.onclick=()=>{if(pushR)pushR()};
 $('mvon').onchange=e=>{MVON=e.target.checked};
 go.onclick=()=>{if(WANT&&!SND)sndOn();bgmPlay();if(pushR)pushR();else if(!run)start()};
 sk.onclick=()=>{if(mvSkip)mvSkip();if(WANT&&!SND)sndOn();if(!run){bgmPlay();start()}FAST=true;W.forEach(o=>{clearTimeout(o.t);o.r()});W.clear();if(pushR)pushR()};
-P=S.map(plan);holds(0);
+P=S.map(plan);holds(0);buildDays();drawDays();preShow();
 // iPhoneのピンチ拡大・ダブルタップ拡大を止める
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
