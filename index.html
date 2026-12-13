@@ -589,15 +589,18 @@ const lvw=$('lv'),lvv=$('lvv');
 const AUD={};for(const k in TRK){const a=new Audio();a.src=TRK[k];a.loop=true;a.preload='auto';a.playsInline=true;AUD[k]=a}
 let cur='b1',unlocked=false,bgv=.6,dkf=1,duckT=null,lowF=1,mode=0,WANT=true,BGMON=true;
 const MODES=['BGM＋効果音','効果音だけ','音 OFF'];
-function applyVol(){for(const k in AUD)AUD[k].volume=Math.max(0,Math.min(1,k===cur?bgv*dkf*lowF:0))}
+let liveOn=false;
+function route(){if(!AC)return;for(const k in AUD){const a=AUD[k];if(a._g)continue;try{const src=AC.createMediaElementSource(a),g=AC.createGain();src.connect(g).connect(AC.destination);a._g=g}catch(_){}}}
+function applyVol(){for(const k in AUD){const a=AUD[k],v=Math.max(0,Math.min(1,k===cur?bgv*dkf*lowF:0));if(a._g){a._g.gain.value=v;a.volume=1}else a.volume=v}}
 function song(k){if(cur===k)return;const old=AUD[cur];cur=k;applyVol();try{old.pause()}catch(_){}if(BGMON&&unlocked&&!FAST)AUD[k].play().catch(()=>{})}
-function bgmTo(k){lowF=k==='lose'?.35:1;applyVol();if(SCENE[k])song(SCENE[k])}
+function bgmTo(k){lowF=liveOn?0:1;applyVol();if(SCENE[k])song(SCENE[k])}
 function bgmPlay(){ // タップの中で呼ぶ(スマホは操作の直後でないと音を出せないので、ここで全部の音を一度鳴らしておく)
- if(!BGMON)return;
+ if(!BGMON)return;sndOn();route();
  if(!unlocked){unlocked=true;for(const k in AUD){const a=AUD[k];a.volume=0;a.play().then(()=>{if(k!==cur)a.pause();applyVol()}).catch(()=>{})}
   try{lvv.muted=true;lvv.src=LIVE[0];lvv.play().then(()=>{lvv.pause();lvv.muted=false}).catch(()=>{})}catch(_){}}
  else{applyVol();AUD[cur].play().catch(()=>{})}
 }
+setInterval(()=>{if(!BGMON||!unlocked||FAST)return;if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const a=AUD[cur];if(a.paused)a.play().catch(()=>{});for(const k in AUD)if(k!==cur&&!AUD[k].paused)AUD[k].pause()},1500);
 function bgmStop(){for(const k in AUD)try{AUD[k].pause()}catch(_){}}
 function duck(ms=1200){if(FAST)return;dkf=.5;applyVol();clearTimeout(duckT);duckT=setTimeout(()=>{dkf=1;applyVol()},ms)}
 function setMode(m){mode=m;WANT=m<2;BGMON=m===0;if(WANT)sndOn();else SND=false;$('snd').textContent=MODES[m];if(BGMON){if(run)bgmPlay()}else bgmStop()}
@@ -758,7 +761,7 @@ async function kuraPon(win,p){
  const scr=kp.querySelector('.scr'),add=h=>{const d=document.createElement('div');d.innerHTML=h;const e=d.firstChild;scr.appendChild(e);return e};
  const say=(e,t,ms=1400)=>{const b=add('<div class="think"></div>');b.textContent=t;const r=e.getBoundingClientRect(),q=scr.getBoundingClientRect();b.style.left=Math.max(2,Math.min(70,(r.left-q.left)/q.width*100))+'%';b.style.top=Math.max(2,(r.top-q.top)/q.height*100-10)+'%';setTimeout(()=>b.remove(),ms)};
  kp.onclick=()=>{kpSkip=true;kp.getAnimations({subtree:true}).forEach(x=>{try{x.finish()}catch(_){}})};
- lowF=0;applyVol();kpMusic(true);
+ 
  const m=IMG['p'+p.ms[rnd(0,p.ms.length-1)]],pat=rnd(0,2);await ksl(300);
  if(pat===0){ // 回転レーンのおすし運び
   add('<div class="bg shop"></div>');add('<div class="belt"></div>');const ds=[];for(let j=0;j<4;j++){const d=add('<div class="dish" style="left:'+(j*28-10)+'%;--n:'+['#ff6a4a','#ffb03b','#ff8aa0','#f4f4f4'][j]+'"></div>');ds.push(d);d.animate([{transform:'translateX(0)'},{transform:'translateX(28vw)'}],{duration:6000,iterations:4,easing:'linear'})}
@@ -788,7 +791,7 @@ async function kuraPon(win,p){
   if(win){await fire(true);say(a,'きれい〜！');await ksl(1600)}
   else{const f=add('<div class="fw" style="top:70%"></div>');cute.whistle();await kpMove(f,[{top:'70%',height:'0'},{top:'40%',height:'30px'}],900,'ease-out');f.remove();cute.fizz();const e=add('<div class="bur" style="top:40%;background:#999;opacity:1"></div>');e.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(4)',opacity:0}],{duration:900,fill:'forwards'});await ksl(1100);say(a,'あれ…？',1600);await ksl(1700)}
  }
- await kpCard(win,p);kpMusic(false);kp.onclick=null;kp.className='';kp.innerHTML='';lowF=1;applyVol()}
+ await kpCard(win,p);kpMusic(false);kp.onclick=null;kp.className='';kp.innerHTML=''}
 function fitText(el,max,min){let f=max;el.style.fontSize=f+'px';while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
 function crowd(){const c=$('cr');c.innerHTML='';for(let j=0;j<18;j++){const e=document.createElement('img');e.src=j%3?PL[rnd(0,PL.length-1)]:IMG[j%2?'n':'t'];e.style.top=rnd(40,260)+'px';e.style.animationDelay=(j*.07)+'s';e.style.height=rnd(40,74)+'px';c.appendChild(e)}fx.gj();fx.roll(1.2)}
 function confetti(n=90){const c=$('cf'),C=['#ff3b6b','#ffd34d','#3bc4ff','#3bff8a','#c43bff','#fff'];for(let j=0;j<n;j++){const e=document.createElement('i');e.style.left=rnd(0,100)+'%';e.style.background=C[j%C.length];e.style.setProperty('--x',rnd(-90,90)+'px');e.style.setProperty('--r',rnd(-720,720)+'deg');e.style.animationDelay=(Math.random()*.8)+'s';c.appendChild(e)}setTimeout(()=>{for(let j=0;j<n&&c.firstChild;j++)c.firstChild.remove()},3000)}
@@ -901,15 +904,15 @@ let MVON=true,mvN=0,mvSkip=null,ren=0,maxRen=0;
 function renShow(){$('dr').textContent=ren;const e=$('ren');if(ren>=2){e.textContent='ノイミーRUSH '+ren+'連';e.className='';void e.offsetWidth;e.className='on'}else e.className=''}
 let lvN=0;
 async function liveRound(){ // 自分で撮ったライブ映像を音ありで流す
- mvN++;lvv.src=LIVE[lvN++%LIVE.length];lvv.currentTime=0;lvv.muted=mode!==0;lowF=0;applyVol();
+ mvN++;lvv.src=LIVE[lvN++%LIVE.length];lvv.currentTime=0;lvv.muted=mode!==0;liveOn=!lvv.muted;lowF=liveOn?0:1;applyVol();
  lvw.className='on';$('lh').className='';const rd=$('lr');let r=1,pt=0;rd.textContent='ROUND 1';
  try{await lvv.play()}catch(_){lvv.muted=true;try{await lvv.play()}catch(_){}}
- if(lvv.muted&&mode===0)$('lh').className='on';
+ liveOn=!lvv.muted;lowF=liveOn?0:1;applyVol();if(lvv.muted&&mode===0)$('lh').className='on';
  const rt=setInterval(()=>{r=Math.min(10,r+1);rd.textContent='ROUND '+r;},1200);
  await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);mvSkip=null;res()};const t=setTimeout(fin,15000);lvv.onended=fin;lvv.onerror=fin;mvSkip=fin});
- clearInterval(rt);try{lvv.pause()}catch(_){}lvw.className='';lowF=1;applyVol();
+ clearInterval(rt);try{lvv.pause()}catch(_){}lvw.className='';liveOn=false;lowF=1;applyVol();if(BGMON)AUD[cur].play().catch(()=>{});
 }
-lvw.onclick=e=>{if(e.target.id==='pk-lx'){if(mvSkip)mvSkip();return}if(lvv.muted&&mode===0){lvv.muted=false;$('lh').className=''}};
+lvw.onclick=e=>{if(e.target.id==='pk-lx'){if(mvSkip)mvSkip();return}if(lvv.muted&&mode===0){lvv.muted=false;$('lh').className='';liveOn=true;lowF=0;applyVol()}};
 async function mvRound(){if(FAST||!MVON)return;await liveRound()}
 const TK={a:'7578489278485794066',b:'7621911247977467157',c:'7717241594847530292',d:'7603698007678258453',e:'7670185986105691393',f:'7345002459460422913'};
 // ---- 推しの投稿(X・Instagramの公式埋め込み)
