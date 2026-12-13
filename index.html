@@ -333,6 +333,14 @@ body{margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:
 #pk-kp .card.win .row img{animation:jump .45s ease-in-out infinite}
 #pk-kp .card.win .row img:nth-child(2){animation-delay:-.15s}#pk-kp .card.win .row img:nth-child(3){animation-delay:-.3s}
 #pk-kp .card.lose .row img{filter:grayscale(.7) drop-shadow(0 4px 3px #0003);transform:rotate(-8deg) translateY(8px)}
+#pk-tkb{display:flex;gap:10px;align-items:center;margin:8px 0;padding:8px;border-radius:12px;background:var(--surface-1);box-shadow:0 0 0 1px var(--border)}
+#pk-tkb .tw{position:relative;flex:0 0 120px;height:214px;border-radius:10px;overflow:hidden;background:#000}
+#pk-tkb iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#pk-tkb .tt{flex:1;min-width:0;font-size:13px;white-space:nowrap;color:var(--text-primary);line-height:1.5}
+#pk-tkb .tt b{display:block;font:15px 'Dela Gothic One',sans-serif}
+#pk-tkb .tt small{display:block;color:var(--text-secondary);font-size:12px}
+#pk-tkb.need .tw{box-shadow:0 0 0 3px #ff2a4a;animation:pl .7s ease-in-out infinite}
+#pk-tkb.need #pk-tkbs{color:#e0103a;font-weight:700}
 #pk .frame{position:relative;padding:0 13px}
 #pk-yk{position:absolute;left:13px;right:13px;top:0;bottom:0;pointer-events:none;z-index:40;clip-path:inset(-46px -13px 0 -13px)}
 #pk-yk .hrt{position:absolute;left:21%;width:58%;top:-90%;display:none;filter:drop-shadow(0 6px 6px #000a) drop-shadow(0 0 16px var(--g,#ff3bd2))}
@@ -492,7 +500,7 @@ body{margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:
  <div class="ctl"><button id="pk-sk">一気に見る</button><button id="pk-go">スタート</button><button id="pk-snd">BGM＋効果音</button></div>
  </div>
  <label class="bgr mvt"><input type="checkbox" id="pk-mvon" checked> 大当りでLIVE映像を流す</label>
- <div class="bgr vol"><span>BGM音量</span><input type="range" id="pk-vol" min="0" max="100" value="60" aria-label="BGMの音量"></div>
+ <div id="pk-tkb"><div class="tw"><iframe id="pk-tkbf" title="BGM" allow="autoplay; encrypted-media"></iframe></div><div class="tt"><b>BGM</b><span id="pk-tkbs">▶ 左をタップでBGM再生</span><small>音量はスマホのボタンで調整</small></div></div>
  <ul id="pk-lg"></ul>
  <div id="pk-al"><p>思い出アルバム</p><div class="ag"></div><div class="ag2"></div></div>
  <div id="pk-sn"><p>谷崎早耶さんの投稿</p><div id="pk-snb"></div><small id="pk-snm"></small><div class="snl"><a href="https://x.com/tanizaki_saya" target="_blank" rel="noopener">X @tanizaki_saya</a><a href="https://www.instagram.com/tanizaki_saya__/" target="_blank" rel="noopener">Instagram @tanizaki_saya__</a></div></div>
@@ -582,30 +590,28 @@ const fx={
  gj:()=>[880,1175].forEach((f,i)=>tn(f,.12,'square',.05,i*.1))
 };
 function sndOn(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}if(AC&&AC.state==='suspended')AC.resume();SND=!!AC}
-// ---- BGM: 自分で撮ったライブ映像の音(index.htmlと同じ場所の bgm1〜3.m4a)を場面ごとに切り替えて流す
-const TRK={b1:'bgm1.m4a',b2:'bgm2.m4a',b3:'bgm3.m4a'};
-const SCENE={base:'b1',sp:'b3',hot:'b2',win:'b2'};
-const lvw=$('lv'),lvv=$('lvv');
-const AUD={};for(const k in TRK){const a=new Audio();a.src=TRK[k];a.loop=true;a.preload='auto';a.playsInline=true;AUD[k]=a}
-let cur='b1',unlocked=false,bgv=.6,dkf=1,duckT=null,lowF=1,mode=0,WANT=true,BGMON=true;
+// ---- BGM: TikTokの公式埋め込みプレーヤーの音をずっと流す(ぬいぐるみの当落アニメのときだけ止める)
+const BGMTK='7706262463238376705';
+const lvw=$('lv'),lvv=$('lvv'),tkb=$('tkbf');
+tkb.src='https://www.tiktok.com/player/v1/'+BGMTK+'?autoplay=1&loop=1&music_info=1&description=0&rel=0&controls=1&volume_control=1&play_button=1&fullscreen_button=0&timestamp=0';
+let mode=0,WANT=true,BGMON=true,bgmWant=true,tkPlaying=false,tkMuted=true,tkReady=false;
 const MODES=['BGM＋効果音','効果音だけ','音 OFF'];
-let liveOn=false;
-function route(){if(!AC)return;for(const k in AUD){const a=AUD[k];if(a._g)continue;try{const src=AC.createMediaElementSource(a),g=AC.createGain();src.connect(g).connect(AC.destination);a._g=g}catch(_){}}}
-function applyVol(){for(const k in AUD){const a=AUD[k],v=Math.max(0,Math.min(1,k===cur?bgv*dkf*lowF:0));if(a._g){a._g.gain.value=v;a.volume=1}else a.volume=v}}
-function song(k){if(cur===k)return;const old=AUD[cur];cur=k;applyVol();try{old.pause()}catch(_){}if(BGMON&&unlocked&&!FAST)AUD[k].play().catch(()=>{})}
-function bgmTo(k){lowF=liveOn?0:1;applyVol();if(SCENE[k])song(SCENE[k])}
-function bgmPlay(){ // タップの中で呼ぶ(スマホは操作の直後でないと音を出せないので、ここで全部の音を一度鳴らしておく)
- if(!BGMON)return;sndOn();route();
- if(!unlocked){unlocked=true;for(const k in AUD){const a=AUD[k];a.volume=0;a.play().then(()=>{if(k!==cur)a.pause();applyVol()}).catch(()=>{})}
-  try{lvv.muted=true;lvv.src=LIVE[0];lvv.play().then(()=>{lvv.pause();lvv.muted=false}).catch(()=>{})}catch(_){}}
- else{applyVol();AUD[cur].play().catch(()=>{})}
-}
-setInterval(()=>{if(!BGMON||!unlocked||FAST)return;if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const a=AUD[cur];if(a.paused)a.play().catch(()=>{});for(const k in AUD)if(k!==cur&&!AUD[k].paused)AUD[k].pause()},1500);
-function bgmStop(){for(const k in AUD)try{AUD[k].pause()}catch(_){}}
-function duck(ms=1200){if(FAST)return;dkf=.5;applyVol();clearTimeout(duckT);duckT=setTimeout(()=>{dkf=1;applyVol()},ms)}
-function setMode(m){mode=m;WANT=m<2;BGMON=m===0;if(WANT)sndOn();else SND=false;$('snd').textContent=MODES[m];if(BGMON){if(run)bgmPlay()}else bgmStop()}
+function tkCmd(type,value){try{tkb.contentWindow.postMessage({'x-tiktok-player':true,type,value},'*')}catch(_){}}
+function tkSync(){if(bgmWant&&BGMON){tkCmd('unMute');tkCmd('play')}else tkCmd('pause')}
+function tkHint(){const h=$('tkbs');if(!BGMON){h.textContent='BGMはオフです';return}if(!bgmWant){h.textContent='ぬいぐるみ演出中は一時停止';return}
+ h.textContent=tkPlaying&&!tkMuted?'♪ BGM再生中':'▶ 左をタップでBGM再生';$('tkb').classList.toggle('need',!(tkPlaying&&!tkMuted))}
+addEventListener('message',e=>{let o=e.data;if(typeof o==='string'){try{o=JSON.parse(o)}catch(_){return}}if(!o||!o['x-tiktok-player'])return;
+ if(o.type==='onPlayerReady'){tkReady=true;tkSync()}
+ if(o.type==='onStateChange')tkPlaying=o.value===1;
+ if(o.type==='onMute')tkMuted=!!o.value;
+ tkHint()});
+setInterval(()=>{if(!tkReady)return;if(bgmWant&&BGMON&&!tkPlaying)tkCmd('play');if((!bgmWant||!BGMON)&&tkPlaying)tkCmd('pause');tkHint()},1500);
+function bgmPlay(){sndOn();bgmWant=true;tkSync();tkHint()}
+function bgmStop(){tkCmd('pause');tkHint()}
+function bgmPause(on){bgmWant=!on;tkSync();tkHint()}
+function bgmTo(){} function song(){} function applyVol(){} function duck(){}
+function setMode(m){mode=m;WANT=m<2;BGMON=m===0;if(WANT)sndOn();else SND=false;$('snd').textContent=MODES[m];if(BGMON)bgmPlay();else bgmStop()}
 $('snd').onclick=()=>setMode((mode+1)%3);
-$('vol').oninput=e=>{bgv=e.target.value/100;applyVol()};
 // 抽選ごとの演出の強さ(結果に合わせて決める)
 function plan(s,i){
  const win=!s[3],n=sum(s),both=s[2].some(x=>x[1]==='n')&&s[2].some(x=>x[1]==='t'),onlyN=s[2].every(x=>x[1]==='n');
@@ -760,7 +766,7 @@ async function kuraPon(win,p){
  if(FAST)return;kpSkip=false;kp.innerHTML='<div class="scr"></div><div class="skip">タップで早送り</div>';kp.className='on';
  const scr=kp.querySelector('.scr'),add=h=>{const d=document.createElement('div');d.innerHTML=h;const e=d.firstChild;scr.appendChild(e);return e};
  const say=(e,t,ms=1400)=>{const b=add('<div class="think"></div>');b.textContent=t;const r=e.getBoundingClientRect(),q=scr.getBoundingClientRect();b.style.left=Math.max(2,Math.min(70,(r.left-q.left)/q.width*100))+'%';b.style.top=Math.max(2,(r.top-q.top)/q.height*100-10)+'%';setTimeout(()=>b.remove(),ms)};
- kp.onclick=()=>{kpSkip=true;kp.getAnimations({subtree:true}).forEach(x=>{try{x.finish()}catch(_){}})};
+ bgmPause(true);kp.onclick=()=>{kpSkip=true;kp.getAnimations({subtree:true}).forEach(x=>{try{x.finish()}catch(_){}})};
  
  const m=IMG['p'+p.ms[rnd(0,p.ms.length-1)]],pat=rnd(0,2);await ksl(300);
  if(pat===0){ // 回転レーンのおすし運び
@@ -791,7 +797,7 @@ async function kuraPon(win,p){
   if(win){await fire(true);say(a,'きれい〜！');await ksl(1600)}
   else{const f=add('<div class="fw" style="top:70%"></div>');cute.whistle();await kpMove(f,[{top:'70%',height:'0'},{top:'40%',height:'30px'}],900,'ease-out');f.remove();cute.fizz();const e=add('<div class="bur" style="top:40%;background:#999;opacity:1"></div>');e.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(4)',opacity:0}],{duration:900,fill:'forwards'});await ksl(1100);say(a,'あれ…？',1600);await ksl(1700)}
  }
- await kpCard(win,p);kpMusic(false);kp.onclick=null;kp.className='';kp.innerHTML=''}
+ await kpCard(win,p);kpMusic(false);kp.onclick=null;kp.className='';kp.innerHTML='';bgmPause(false)}
 function fitText(el,max,min){let f=max;el.style.fontSize=f+'px';while(el.scrollWidth>el.clientWidth+1&&f>min){f--;el.style.fontSize=f+'px'}}
 function crowd(){const c=$('cr');c.innerHTML='';for(let j=0;j<18;j++){const e=document.createElement('img');e.src=j%3?PL[rnd(0,PL.length-1)]:IMG[j%2?'n':'t'];e.style.top=rnd(40,260)+'px';e.style.animationDelay=(j*.07)+'s';e.style.height=rnd(40,74)+'px';c.appendChild(e)}fx.gj();fx.roll(1.2)}
 function confetti(n=90){const c=$('cf'),C=['#ff3b6b','#ffd34d','#3bc4ff','#3bff8a','#c43bff','#fff'];for(let j=0;j<n;j++){const e=document.createElement('i');e.style.left=rnd(0,100)+'%';e.style.background=C[j%C.length];e.style.setProperty('--x',rnd(-90,90)+'px');e.style.setProperty('--r',rnd(-720,720)+'deg');e.style.animationDelay=(Math.random()*.8)+'s';c.appendChild(e)}setTimeout(()=>{for(let j=0;j<n&&c.firstChild;j++)c.firstChild.remove()},3000)}
@@ -904,15 +910,15 @@ let MVON=true,mvN=0,mvSkip=null,ren=0,maxRen=0;
 function renShow(){$('dr').textContent=ren;const e=$('ren');if(ren>=2){e.textContent='ノイミーRUSH '+ren+'連';e.className='';void e.offsetWidth;e.className='on'}else e.className=''}
 let lvN=0;
 async function liveRound(){ // 自分で撮ったライブ映像を音ありで流す
- mvN++;lvv.src=LIVE[lvN++%LIVE.length];lvv.currentTime=0;lvv.muted=mode!==0;liveOn=!lvv.muted;lowF=liveOn?0:1;applyVol();
+ mvN++;lvv.src=LIVE[lvN++%LIVE.length];lvv.currentTime=0;lvv.muted=true;
  lvw.className='on';$('lh').className='';const rd=$('lr');let r=1,pt=0;rd.textContent='ROUND 1';
  try{await lvv.play()}catch(_){lvv.muted=true;try{await lvv.play()}catch(_){}}
- liveOn=!lvv.muted;lowF=liveOn?0:1;applyVol();if(lvv.muted&&mode===0)$('lh').className='on';
+ 
  const rt=setInterval(()=>{r=Math.min(10,r+1);rd.textContent='ROUND '+r;},1200);
  await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);mvSkip=null;res()};const t=setTimeout(fin,15000);lvv.onended=fin;lvv.onerror=fin;mvSkip=fin});
- clearInterval(rt);try{lvv.pause()}catch(_){}lvw.className='';liveOn=false;lowF=1;applyVol();if(BGMON)AUD[cur].play().catch(()=>{});
+ clearInterval(rt);try{lvv.pause()}catch(_){}lvw.className='';
 }
-lvw.onclick=e=>{if(e.target.id==='pk-lx'){if(mvSkip)mvSkip();return}if(lvv.muted&&mode===0){lvv.muted=false;$('lh').className='';liveOn=true;lowF=0;applyVol()}};
+lvw.onclick=e=>{if(e.target.id==='pk-lx'){if(mvSkip)mvSkip();return}};
 async function mvRound(){if(FAST||!MVON)return;await liveRound()}
 const TK={a:'7578489278485794066',b:'7621911247977467157',c:'7717241594847530292',d:'7603698007678258453',e:'7670185986105691393',f:'7345002459460422913'};
 // ---- 推しの投稿(X・Instagramの公式埋め込み)
