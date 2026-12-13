@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>13thSg 当落発表</title>
 <style>
 :root{color-scheme:light dark;--surface-1:light-dark(#fff,#1f1f1f);--border:light-dark(#0002,#fff2);--text-primary:light-dark(#141414,#eee);--text-secondary:light-dark(#555,#aaa);--text-muted:light-dark(#888,#888);--text-success:light-dark(#1a7f37,#4ade80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-body{margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:system-ui,sans-serif}
+html,body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}
+body{touch-action:pan-y;-webkit-text-size-adjust:100%;margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:system-ui,sans-serif}
 </style></head><body>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Hachi+Maru+Pop&display=swap');
-#pk{font-family:system-ui,-apple-system,sans-serif;color:var(--text-primary);max-width:560px;margin:0 auto;user-select:none;-webkit-user-select:none}
+#pk{touch-action:manipulation;overflow-x:clip;font-family:system-ui,-apple-system,sans-serif;color:var(--text-primary);max-width:560px;margin:0 auto;user-select:none;-webkit-user-select:none}
 #pk .hd{display:flex;justify-content:space-between;align-items:flex-end;margin:2px 2px 8px;gap:8px}
 #pk .ttl{font-size:12px;color:var(--text-secondary)}
 #pk .ttl b{display:block;font-size:16px;color:var(--text-primary)}
@@ -95,6 +96,7 @@ body{margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:
 #pk-tp{position:absolute;inset:0;z-index:13;display:none;align-items:center;justify-content:center;background:#000c}
 #pk-tp.on{display:flex}
 #pk-tp div{position:relative;height:92%;aspect-ratio:9/16;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #fff,0 0 24px #ff3bd2}
+#pk-tp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pk-tp iframe,#pk-tk iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #pk-tp small{position:absolute;top:6px;left:0;right:0;text-align:center;color:#fff23b;font:16px 'Dela Gothic One',sans-serif;text-shadow:0 2px 0 #000;z-index:1}
 #pk-nu{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
@@ -485,7 +487,7 @@ body{margin:0;padding:16px 12px;background:light-dark(#fff,#141414);font-family:
   <div id="pk-bt"></div>
   <div id="pk-cf"></div>
   <div id="pk-fl"></div>
-  <div id="pk-tp"><div><small>プレミア映像</small><iframe id="pk-tpf" title="TikTok" allow="autoplay; encrypted-media; fullscreen"></iframe></div></div>
+  <div id="pk-tp"><div><small>プレミア映像</small><video id="pk-tpf" muted playsinline loop></video></div></div>
  </div>
  <div id="pk-yk">
   <div class="dr l"><img alt=""></div><div class="dr r"><img alt=""></div>
@@ -558,15 +560,16 @@ let FAST=false,pushR=null,total=0,lost=0,run=false;const W=new Set();
 const sl=ms=>FAST?Promise.resolve():new Promise(r=>{const o={r};o.t=setTimeout(()=>{W.delete(o);r()},ms);W.add(o)});
 // 音と振動
 let AC=null,SND=false;
-function tn(f,d,t='square',v=.05,w=0,f2){if(!SND||!AC||FAST)return;const c=AC.currentTime+w,o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.setValueAtTime(f,c);if(f2)o.frequency.exponentialRampToValueAtTime(f2,c+d);g.gain.setValueAtTime(v,c);g.gain.exponentialRampToValueAtTime(.0001,c+d);o.connect(g).connect(AC.destination);o.start(c);o.stop(c+d+.03)}
-function noise(d,v=.08,w=0){if(!SND||!AC||FAST)return;const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(AC.destination);s.start(AC.currentTime+w)}
+let SEV=.4;function SO(){if(!AC._sfx){const g=AC.createGain();g.gain.value=SEV;g.connect(AC.destination);AC._sfx=g}return AC._sfx}
+function tn(f,d,t='square',v=.05,w=0,f2){if(!SND||!AC||FAST)return;const c=AC.currentTime+w,o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.setValueAtTime(f,c);if(f2)o.frequency.exponentialRampToValueAtTime(f2,c+d);g.gain.setValueAtTime(v,c);g.gain.exponentialRampToValueAtTime(.0001,c+d);o.connect(g).connect(SO());o.start(c);o.stop(c+d+.03)}
+function noise(d,v=.08,w=0){if(!SND||!AC||FAST)return;const n=AC.sampleRate*d,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(SO());s.start(AC.currentTime+w)}
 function kyuin(w,L,v){ // キュイーーン: 一気に高音まで上がって、細かく揺れながら伸びる
- if(!SND||!AC||FAST)return;const t=AC.currentTime+w,out=AC.createGain();out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+.03);out.gain.setValueAtTime(v,t+.12+L*.6);out.gain.exponentialRampToValueAtTime(.0001,t+.15+L);out.connect(AC.destination);
+ if(!SND||!AC||FAST)return;const t=AC.currentTime+w,out=AC.createGain();out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+.03);out.gain.setValueAtTime(v,t+.12+L*.6);out.gain.exponentialRampToValueAtTime(.0001,t+.15+L);out.connect(SO());
  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=28;lg.gain.value=90;lfo.connect(lg);
  [['sawtooth',1,.5],['square',1.5,.3],['sine',2,.4]].forEach(([ty,m,gv])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(420*m,t);o.frequency.exponentialRampToValueAtTime(2600*m,t+.14);o.frequency.exponentialRampToValueAtTime(2900*m,t+.15+L);lg.connect(o.frequency);g.gain.value=gv;o.connect(g).connect(out);o.start(t);o.stop(t+.2+L)});
  lfo.start(t);lfo.stop(t+.2+L);
  const n=AC.createBufferSource(),bf=AC.createBiquadFilter(),ng=AC.createGain(),len=AC.sampleRate*.25,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
- n.buffer=buf;bf.type='bandpass';bf.frequency.setValueAtTime(1500,t);bf.frequency.exponentialRampToValueAtTime(7000,t+.2);bf.Q.value=3;ng.gain.value=v*.8;n.connect(bf).connect(ng).connect(AC.destination);n.start(t);
+ n.buffer=buf;bf.type='bandpass';bf.frequency.setValueAtTime(1500,t);bf.frequency.exponentialRampToValueAtTime(7000,t+.2);bf.Q.value=3;ng.gain.value=v*.8;n.connect(bf).connect(ng).connect(SO());n.start(t);
 }
 const vib=p=>{if(!SND||FAST)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(_){}};
 const fx={
@@ -940,7 +943,7 @@ function social(){
 }
 const tkURL=(id,ap)=>'https://www.tiktok.com/player/v1/'+id+'?autoplay='+(ap?1:0)+'&loop=1&music_info=0&description=0&rel=0';
 async function tkPremium(){ // 全回転のときだけ出るプレミア映像
- if(FAST)return;$('tpf').src=tkURL([TK.a,TK.c,TK.d,TK.e,TK.f][rnd(0,4)],1);$('tp').className='on';fx.kyu();flash(1);
+ if(FAST)return;const pv=$('tpf');pv.muted=true;pv.src=LIVE[rnd(0,LIVE.length-1)];pv.play().catch(()=>{});$('tp').className='on';fx.kyu();flash(1);
  await new Promise(r=>{const t=setTimeout(r,6000);$('tp').onclick=()=>{clearTimeout(t);r()}});
  $('tp').className='';$('tpf').removeAttribute('src');
 }
@@ -966,6 +969,10 @@ $('mvon').onchange=e=>{MVON=e.target.checked};
 go.onclick=()=>{if(WANT&&!SND)sndOn();bgmPlay();if(pushR)pushR();else if(!run)start()};
 sk.onclick=()=>{if(mvSkip)mvSkip();if(WANT&&!SND)sndOn();if(!run){bgmPlay();start()}FAST=true;W.forEach(o=>{clearTimeout(o.t);o.r()});W.clear();if(pushR)pushR()};
 P=S.map(plan);holds(0);
+// iPhoneのピンチ拡大・ダブルタップ拡大を止める
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('iframe'))e.preventDefault();lastTouch=n},{passive:false});
 })();
 </script>
 
