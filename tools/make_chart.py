@@ -41,6 +41,27 @@ def band_env(S_db, freqs, lo, hi):
     return env / (env.max() + 1e-9)
 
 
+def fit_constant_tempo(y, approx_bpm):
+    """一定テンポの拍の格子を当てはめる（DAWで作られた曲はテンポが一定のことが多い）。
+
+    approx_bpm の前後6%を 0.01BPM 刻みで探し、拍の位置の立ち上がりの強さが最大になる BPM と位相を返す。
+    返り値: (bpm, 位相[秒], 一致度/平均の比)
+    """
+    hop = 64
+    oe = librosa.onset.onset_strength(y=y, sr=SR, hop_length=hop)
+    oe = oe / (oe.max() + 1e-9)
+    fr = SR / hop
+    best = (0.0, approx_bpm, 0.0)
+    for bpm in np.arange(approx_bpm * 0.94, approx_bpm * 1.06, 0.01):
+        per = 60 / bpm * fr
+        k = np.arange(0, len(oe) / per - 1)
+        for ph in np.arange(0, per, 1.0):
+            sc = oe[(ph + k * per).astype(int)].mean()
+            if sc > best[0]:
+                best = (sc, bpm, ph / fr)
+    return best[1], best[2], best[0] / (oe.mean() + 1e-9)
+
+
 def build_grid(beats_t, sub, duration):
     """拍の位置を sub 分割した格子を作る（テンポの揺れにも追従）。"""
     pts = []
@@ -79,6 +100,13 @@ def main():
     tempo, beat_frames = librosa.beat.beat_track(y=y, sr=SR, hop_length=HOP, units="frames")
     tempo = float(np.atleast_1d(tempo)[0])
     beats_t = librosa.frames_to_time(beat_frames, sr=SR, hop_length=HOP)
+    # 一定テンポがよく当てはまるなら、揺れのない格子を使う
+    fit_bpm, phase, ratio = fit_constant_tempo(y, tempo)
+    tempo_mode = "tracked"
+    if ratio >= 2.0:
+        tempo = round(float(fit_bpm), 2)
+        beats_t = np.arange(phase, duration, 60.0 / tempo)
+        tempo_mode = "constant"
 
     # 2) 倍音成分（歌・メロディ）と打楽器成分に分離
     D = librosa.stft(y, hop_length=HOP, n_fft=2048)
@@ -208,6 +236,7 @@ def main():
         "title": args.title,
         "bpm": round(tempo, 2),
         "first_beat_ms": int(round(beats_t[0] * 1000)),
+        "tempo_mode": tempo_mode,
         "duration_ms": int(round(duration * 1000)),
         "lanes": {"0": "バスドラム", "1": "歌（低め）", "2": "歌（高め）", "3": "スネア・ハイハット"},
         "audio_offset_ms": 0,
@@ -217,7 +246,7 @@ def main():
     with open(args.out, "w", encoding="utf-8") as fp:
         json.dump(data, fp, ensure_ascii=False, indent=1)
 
-    print(f"BPM {tempo:.2f} / 1拍目 {beats_t[0]*1000:.0f}ms / 長さ {duration:.1f}s")
+    print(f"テンポ方式 {tempo_mode} / BPM {tempo:.2f} / 1拍目 {beats_t[0]*1000:.0f}ms / 長さ {duration:.1f}s")
     for name, ns in charts.items():
         holds = sum(1 for n in ns if n["type"] == "hold")
         lanes = np.bincount([n["lane"] for n in ns], minlength=4).tolist()
