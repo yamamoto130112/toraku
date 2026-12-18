@@ -4,10 +4,10 @@
 使い方:
   python3 tools/make_chart.py 音源.m4a 出力.json [--title 曲名] [--click-preview 確認用.wav]
 
-レーン（4レーン）:
+レーン（5レーン）:
   0 = バスドラム（打楽器成分の低域 30–150Hz）
-  1 = 歌（低め） / 2 = 歌（高め）  … 倍音成分の 200–4000Hz を歌の代わりに使う
-  3 = スネア・ハイハット（打楽器成分の 1.5kHz 以上）
+  1 = 歌（低め） / 2 = 歌（中） / 3 = 歌（高め）  … 倍音成分の 200–4000Hz を歌の代わりに使う
+  4 = スネア・ハイハット（打楽器成分の 1.5kHz 以上）
 難易度:
   EASY   = 拍の頭（1/4音符）に吸着、強い音だけ
   NORMAL = 1/8 に吸着
@@ -30,8 +30,9 @@ DIFFS = {
     "HARD": (4, 6.5, 2, True, 2),
 }
 # レーンの配分（歌 / バスドラム / スネア・ハイハット）
-SHARE = {"vocal": 0.5, 0: 0.3, 3: 0.2}
-PRIORITY = {1: 0, 2: 0, 0: 1, 3: 2}  # 同時刻に多すぎる場合、歌 > バスドラ > スネア の順に残す
+SHARE = {"vocal": 0.5, 0: 0.3, 4: 0.2}
+VOCAL = (1, 2, 3)  # 歌のレーン
+PRIORITY = {1: 0, 2: 0, 3: 0, 0: 1, 4: 2}  # 同時刻に多すぎる場合、歌 > バスドラ > スネア の順に残す
 
 
 def band_env(S_db, freqs, lo, hi):
@@ -117,13 +118,15 @@ def main():
 
     envs = {
         0: band_env(P_db, freqs, 30, 150),       # バスドラム
-        3: band_env(P_db, freqs, 1500, 11000),   # スネア・ハイハット
+        4: band_env(P_db, freqs, 1500, 11000),   # スネア・ハイハット
         "vocal": band_env(H_db, freqs, 200, 4000),
     }
     # 歌の高さ（倍音成分のスペクトル重心）でレーン1/2を振り分ける
     vmask = (freqs >= 200) & (freqs < 4000)
     Hv = np.abs(H[vmask])
     centroid = (freqs[vmask][:, None] * Hv).sum(0) / (Hv.sum(0) + 1e-9)
+    # 歌の高さを3等分してレーン1(低)・2(中)・3(高)に振り分ける境目
+    c_cuts = np.percentile(centroid, [33.3, 66.7])
     vocal_rms = np.sqrt((Hv ** 2).mean(0))
 
     # 3) サビ判定：8拍程度で平滑化した音量の上位30%
@@ -163,7 +166,7 @@ def main():
                 on_beat = np.min(np.abs(beats_t - grid[gi])) < step * 0.25
                 if on_beat:
                     score *= 1.2                          # 拍の頭を優先してリズム感を出す
-                lane = (2 if centroid[f] > np.median(centroid) else 1) if key == "vocal" else key
+                lane = (1 + int(np.searchsorted(c_cuts, centroid[f]))) if key == "vocal" else key
                 scored.append((score, gi, lane, f, val))
             scored.sort(reverse=True)
             quota = int(SHARE[key] * nps * duration)
@@ -192,13 +195,15 @@ def main():
         kept.sort(key=lambda n: (n["gi"], n["lane"]))
 
         # 歌レーンが同じ側に4回以上続いたら反対側へ振る
-        run_lane, run = None, 0
+        run_lane, run, flip = None, 0, False
         for n in kept:
-            if n["lane"] in (1, 2):
+            if n["lane"] in VOCAL:
                 if n["lane"] == run_lane:
                     run += 1
                     if run >= 3:
-                        n["lane"] = 3 - n["lane"]
+                        # 端のレーンなら中央へ、中央なら交互に左右へずらす
+                        flip = not flip
+                        n["lane"] = 2 if n["lane"] != 2 else (1 if flip else 3)
                         run_lane, run = n["lane"], 0
                 else:
                     run_lane, run = n["lane"], 0
@@ -210,11 +215,11 @@ def main():
 
         # 4) 長押し：歌ノーツの後、歌の音量が半分以下に落ちるまでが1拍以上なら hold
         out = []
-        vocal_times = sorted(n["gi"] for n in kept if n["lane"] in (1, 2))
+        vocal_times = sorted(n["gi"] for n in kept if n["lane"] in VOCAL)
         for n in kept:
             t = float(grid[n["gi"]])
             note = {"time_ms": int(round(t * 1000)), "lane": n["lane"], "type": "tap"}
-            if use_hold and n["lane"] in (1, 2):
+            if use_hold and n["lane"] in VOCAL:
                 f0 = n["frame"]
                 level = vocal_rms[f0]
                 f = f0
@@ -238,7 +243,7 @@ def main():
         "first_beat_ms": int(round(beats_t[0] * 1000)),
         "tempo_mode": tempo_mode,
         "duration_ms": int(round(duration * 1000)),
-        "lanes": {"0": "バスドラム", "1": "歌（低め）", "2": "歌（高め）", "3": "スネア・ハイハット"},
+        "lanes": {"0": "バスドラム", "1": "歌（低め）", "2": "歌（中）", "3": "歌（高め）", "4": "スネア・ハイハット"},
         "audio_offset_ms": 0,
         "note_format": "time_ms=押すタイミング（音源の先頭からのミリ秒）, type=tap|hold, hold のみ duration_ms あり",
         "charts": charts,
@@ -249,14 +254,14 @@ def main():
     print(f"テンポ方式 {tempo_mode} / BPM {tempo:.2f} / 1拍目 {beats_t[0]*1000:.0f}ms / 長さ {duration:.1f}s")
     for name, ns in charts.items():
         holds = sum(1 for n in ns if n["type"] == "hold")
-        lanes = np.bincount([n["lane"] for n in ns], minlength=4).tolist()
+        lanes = np.bincount([n["lane"] for n in ns], minlength=5).tolist()
         print(f"{name:6s}: {len(ns)}ノーツ（{len(ns)/duration:.2f}/秒, 長押し{holds}）レーン別 {lanes}")
 
     if args.click_preview:
         import soundfile as sf
         ns = charts["NORMAL"]
-        hi = [n["time_ms"] / 1000 for n in ns if n["lane"] in (1, 2)]
-        lo = [n["time_ms"] / 1000 for n in ns if n["lane"] in (0, 3)]
+        hi = [n["time_ms"] / 1000 for n in ns if n["lane"] in VOCAL]
+        lo = [n["time_ms"] / 1000 for n in ns if n["lane"] in (0, 4)]
         c1 = librosa.clicks(times=hi, sr=SR, click_freq=2000, length=len(y))
         c2 = librosa.clicks(times=lo, sr=SR, click_freq=800, length=len(y))
         mix = y / (np.abs(y).max() + 1e-9) * 0.7 + (c1 + c2) * 0.35
