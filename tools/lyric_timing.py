@@ -177,18 +177,22 @@ def main():
         m_c = (cand_t >= lo) & (cand_t <= hi)
         ct, cw = list(cand_t[m_c]), list(cand_w[m_c])
         if grid_step:
-            g = grid_phase + np.ceil((lo - grid_phase) / grid_step) * grid_step
+            # 弱い候補は8分の格子点だけ（立ち上がりのない所を16分に置かない）
+            g8 = grid_step * 2
+            g = grid_phase + np.ceil((lo - grid_phase) / g8) * g8
             while g <= hi:
                 ct.append(g)
                 cw.append(0.05)
-                g += grid_step
+                g += g8
         order = np.argsort(ct)
         ct, cw = np.array(ct)[order], np.array(cw)[order]
         def grid_pen(t):
             if not grid_step:
                 return 0.0
-            d = abs(((t - grid_phase) / grid_step + 0.5) % 1 - 0.5)  # 0〜0.5（格子間隔の割合）
-            return d * 1.2
+            x = (t - grid_phase) / grid_step
+            d = abs((x + 0.5) % 1 - 0.5)  # 16分の格子からのずれ（0〜0.5）
+            on16 = int(round(x)) % 2 == 1  # 16分の位置（8分の格子に乗らない）
+            return d * 1.2 + (0.25 if on16 else 0.0)
         nM, nC = len(morae), len(ct)
         INF = 1e9
         cost = np.full((nM, nC), INF)

@@ -13,7 +13,8 @@
   - 歌がない所（前奏・間奏・後奏）は、楽器の音（主に拍の頭）にノーツを置く
   - 歌の最初の一音と、曲の最初のはっきりした音には必ずノーツを置く
   - 長く伸ばして歌う所は長押しノーツにする
-  - タイミングは曲のテンポの格子（EASY/NORMAL=8分、HARD=16分）に揃える
+  - タイミングは曲のテンポの16分の格子に揃え、難易度はノーツ同士の最小間隔で分ける
+    （EASY=1拍、NORMAL=8分、HARD=16分。歌のシンコペーションも崩さない）
   - レーン（1〜5）は楽器で固定せず、押しやすさと歌の音の高さの動きで割り当てる
 """
 import argparse
@@ -29,8 +30,8 @@ HOP = 256  # 約11.6ms
 DIFFS = {
     # sub: 1拍の分割数 / v_keep: 歌の音のうち使う割合（強い順） / v_gap: 歌ノーツの最小間隔[格子数]
     # i_keep・i_gap: 歌のない所の楽器ノーツ / i_pos: 楽器ノーツに使う拍内の位置 / hold_beats: 長押しにする最短の長さ[拍]
-    "EASY":   dict(sub=2, v_keep=0.55, v_gap=2, i_keep=0.6, i_gap=4, i_pos={0}, hold_beats=1.5, chord=False),
-    "NORMAL": dict(sub=2, v_keep=0.85, v_gap=1, i_keep=0.7, i_gap=2, i_pos={0}, hold_beats=1.0, chord=False),
+    "EASY":   dict(sub=4, v_keep=0.55, v_gap=4, i_keep=0.6, i_gap=8, i_pos={0}, hold_beats=1.5, chord=False),
+    "NORMAL": dict(sub=4, v_keep=0.85, v_gap=2, i_keep=0.7, i_gap=4, i_pos={0}, hold_beats=1.0, chord=False),
     "HARD":   dict(sub=4, v_keep=1.00, v_gap=1, i_keep=0.8, i_gap=2, i_pos={0, 2}, hold_beats=1.0, chord=True),
 }
 # 拍の中の位置ごとの重み（0=頭, 2=8分の裏, 1・3=16分）。歌はシンコペーションがあるので弱めに
@@ -170,6 +171,8 @@ def main():
     ap.add_argument("--title", default="")
     ap.add_argument("--click-preview", default=None, help="クリック音を重ねた確認用WAV")
     ap.add_argument("--preview-diff", default="NORMAL")
+    ap.add_argument("--lyrics-timing", default=None,
+                    help="tools/lyric_timing.py の出力。歌詞の一音ごとの時刻で歌のノーツを置く")
     args = ap.parse_args()
 
     y = load_mono(args.audio)
@@ -220,6 +223,29 @@ def main():
     loud_v = np.percentile(v_db, 95)
     keep = [k for k in range(len(v_pk)) if vocal_on[v_pk[k]] and v_db[v_pk[k]] > loud_v - 30]
     v_pk, v_rank = v_pk[keep], v_rank[keep]
+    line_starts = set()
+    if args.lyrics_timing:
+        # 歌詞の一音（モーラ）を歌のノーツ候補にする。歌のある区間も歌詞の行から決める
+        lt = json.load(open(args.lyrics_timing, encoding="utf-8"))
+        mora_t, line_first = [], []
+        vocal_on = np.zeros(nf, bool)
+        for L in lt["lines"]:
+            ms = [m["t"] for m in L["morae"]]
+            if not ms:
+                continue
+            line_first.append(ms[0])
+            mora_t.extend(ms)
+            a = np.searchsorted(times, ms[0] - 0.05)
+            b = np.searchsorted(times, ms[-1] + 0.6)   # 最後の音の伸ばしも歌扱い
+            vocal_on[a:b] = True
+        mora_t = np.array(sorted(set(mora_t)))
+        v_pk = np.clip(np.searchsorted(times, mora_t), 0, nf - 1)
+        # 強さ：その音の歌声の立ち上がりの強さの順位。行の最初の音は最強扱い
+        st = np.array([v_env[max(f - 2, 0):f + 3].max() for f in v_pk])
+        v_rank = (np.argsort(np.argsort(st)) + 1) / len(st)
+        line_starts = {int(np.clip(np.searchsorted(times, t), 0, nf - 1)) for t in line_first}
+        v_rank = np.array([1.0 if f in line_starts else r for f, r in zip(v_pk, v_rank)])
+        near_vocal = np.convolve(vocal_on.astype(float), np.ones(win), "same") > 0
     # 歌の高さ（レーンの左右の動きに使う）
     f0, _, _ = librosa.pyin(v, fmin=120, fmax=1100, sr=SR, hop_length=HOP * 2, frame_length=2048)
     f0_t = librosa.frames_to_time(np.arange(len(f0)), sr=SR, hop_length=HOP * 2)
@@ -247,9 +273,14 @@ def main():
     loud_m = np.percentile(m_db, 95)
     first_strong = next((times[f] for f in m_pk if m_db[min(f + 2, nf - 1)] > loud_m - 15), None)
     forced = [t for t in [times[v_pk[0]] if len(v_pk) else None, first_strong] if t is not None]
+    if args.lyrics_timing:
+        forced += [times[f] for f in sorted(line_starts)]  # 歌詞の各行の最初の音も必ず入れる
 
     # 6) 長押しの終わり：歌声の音量が立ち上がり直後の40%を下回るか、次の歌の立ち上がりまで
-    all_v_on = times[v_pk[v_rank > 0.35]]  # 弱い揺れ（ビブラートなど）では長押しを切らない
+    if args.lyrics_timing:
+        all_v_on = times[v_pk]  # 歌詞の次の音で長押しを切る
+    else:
+        all_v_on = times[v_pk[v_rank > 0.35]]  # 弱い揺れ（ビブラートなど）では長押しを切らない
     def sustain_end(f):
         peak = v_rms[f:f + 8].max()
         g = f + 8
