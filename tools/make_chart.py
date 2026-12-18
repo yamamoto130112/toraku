@@ -23,13 +23,15 @@ SR = 22050
 HOP = 256  # 約11.6ms
 
 DIFFS = {
-    # 名前: (格子の細かさ[1拍あたり], 目標ノーツ数/秒, 同時押し最大, 長押しを使うか, 同じレーンの最小間隔[格子数])
-    "EASY": (1, 2.4, 1, False, 1),
-    "NORMAL": (2, 3.5, 2, True, 1),
-    "HARD": (4, 6.5, 2, True, 2),
+    # 名前: (格子の細かさ[1拍あたり], 目標ノーツ数/秒, 同時押し最大, 長押しを使うか, ノーツ同士の最小間隔[格子数])
+    "EASY": (1, 0.9, 1, False, 1),     # 4分音符だけ。1拍に最大1つ
+    "NORMAL": (2, 1.8, 1, True, 1),    # 8分まで。同時押しなし
+    "HARD": (4, 3.2, 2, True, 1),      # 16分まで。同時押しは強拍だけ
 }
-# レーンの配分（歌 / バスドラム / スネア・ハイハット）
-SHARE = {"vocal": 0.5, 0: 0.3, 4: 0.2}
+# 格子の位置ごとの重み：拍の頭 > 8分の裏 > 16分（ノリやすさのため拍の頭を強く優先）
+POS_WEIGHT = {0: 1.6, 2: 1.0, 1: 0.55, 3: 0.55}  # 1拍を4分割したときの位置
+# 音の種類の重み：歌を主に追い、歌のない所をドラムで埋める
+SRC_WEIGHT = {"vocal": 1.15, 0: 1.0, 4: 0.85}
 PRIORITY = {"vocal": 0, 0: 1, 4: 2}  # 同時刻に多すぎる場合、歌 > バスドラ > スネア の順に残す
 
 
@@ -215,45 +217,43 @@ def main():
     for name, (sub, nps, max_simul, use_hold, gap) in DIFFS.items():
         grid = build_grid(beats_t, sub, duration)
         step = beat_len / sub
-        notes = {}  # (格子番号, レーン) -> note
+        # 全ての音の種類の候補をまとめて点数を付け、点数の高い順に選ぶ
+        scored = []
         for key, cl in cands.items():
-            scored = []
             for f, rank, val in cl:
                 t = times[f]
                 gi = int(np.argmin(np.abs(grid - t)))
-                dist = abs(grid[gi] - t) / step          # 格子からのずれ（0〜0.5）
+                dist = abs(grid[gi] - t) / step           # 格子からのずれ（0〜0.5）
                 if dist > 0.3 or abs(grid[gi] - t) > 0.045:
-                    continue                              # 格子から外れすぎた音は使わない
-                score = rank * (1.25 if chorus[f] else 0.8) * (1 - dist)
-                on_beat = np.min(np.abs(beats_t - grid[gi])) < step * 0.25
-                if on_beat:
-                    score *= 1.2                          # 拍の頭を優先してリズム感を出す
-                lane = key  # ここでは音の種類（歌/バスドラム/スネア）。実際のレーンは最後に決める
-                scored.append((score, gi, lane, f, val))
-            scored.sort(reverse=True)
-            quota = int(SHARE[key] * nps * duration)
-            taken = {}
-            used = 0
-            for score, gi, lane, f, val in scored:
-                if used >= quota:
-                    break
-                # 同じレーン（歌は2レーンまとめて）の間隔を空ける
-                lk = "vocal" if key == "vocal" else lane
-                occ = taken.setdefault(lk, set())
-                if any((gi + d) in occ for d in range(-gap + 1, gap)):
+                    continue                               # 格子から外れすぎた音は使わない
+                # 1拍の中の位置（0=頭, 2=8分の裏, 1・3=16分）
+                frac = ((grid[gi] - beats_t[0]) / beat_len) % 1.0
+                pos = int(round(frac * 4)) % 4
+                score = (rank * (1.25 if chorus[f] else 0.85) * (1 - dist)
+                         * POS_WEIGHT[pos] * SRC_WEIGHT[key])
+                scored.append((score, gi, key, f, pos))
+        scored.sort(reverse=True)
+        quota = int(nps * duration)
+        best_at = {}   # 格子番号 -> 選んだノーツのリスト
+        taken = 0
+        min_strong = np.percentile([x[0] for x in scored], 90) if scored else 0
+        for score, gi, key, f, pos in scored:
+            if taken >= quota:
+                break
+            here = best_at.get(gi, [])
+            if here:
+                # 同時押し：上限内・別の音の種類・拍の頭・十分強い音のときだけ
+                if (len(here) >= max_simul or any(h["lane"] == key for h in here)
+                        or pos != 0 or score < min_strong):
                     continue
-                occ.add(gi)
-                notes[(gi, lane)] = {"gi": gi, "lane": lane, "strength": score, "frame": int(f)}
-                used += 1
-
-        # 同時押しの上限
-        by_time = {}
-        for n in notes.values():
-            by_time.setdefault(n["gi"], []).append(n)
-        kept = []
-        for gi, ns in by_time.items():
-            ns.sort(key=lambda n: (PRIORITY[n["lane"]], -n["strength"]))
-            kept.extend(ns[:max_simul])
+            else:
+                # ノーツ同士の最小間隔（どの音の種類でも共通）
+                if any((gi + d) in best_at for d in range(-gap + 1, gap) if d != 0):
+                    continue
+            best_at.setdefault(gi, []).append(
+                {"gi": gi, "lane": key, "strength": score, "frame": int(f)})
+            taken += 1
+        kept = [n for ns in best_at.values() for n in ns]
         kept.sort(key=lambda n: (n["gi"], PRIORITY[n["lane"]]))
 
         # 4) 長押し：歌ノーツの後、歌の音量が半分以下に落ちるまでが1拍以上なら hold
