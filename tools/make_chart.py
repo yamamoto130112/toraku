@@ -259,10 +259,10 @@ def main():
         end = times[min(g, nf - 1)]
         return min(end, nxt[0]) if len(nxt) else end
 
-    def snap(grid, step, t, tol=0.35):
+    def snap(grid, step, t, tol=0.35, cap=0.06):
         gi = int(np.argmin(np.abs(grid - t)))
         d = abs(grid[gi] - t)
-        return (gi, d / step) if d <= min(tol * step, 0.06) else (None, None)
+        return (gi, d / step) if d <= min(tol * step, cap) else (None, None)
 
     charts = {}
     for name, cfg in DIFFS.items():
@@ -276,13 +276,15 @@ def main():
         def free(gi, gap):
             return all((gi + d) not in chosen for d in range(-gap + 1, gap))
 
-        # 必ず入れる音
+        # 必ず入れる音：どの難易度でも16分の格子で正確な時刻に置く
+        fine = build_grid(beats_t, 4, duration)
         for t in forced:
-            gi, _ = snap(grid, step, t, tol=0.5)
-            if gi is not None and gi not in chosen:
+            ft = float(fine[int(np.argmin(np.abs(fine - t)))])
+            gi = int(np.argmin(np.abs(grid - ft)))
+            if gi not in chosen:
                 f = int(np.argmin(np.abs(times - t)))
                 src = "vocal" if vocal_on[f] else "inst"
-                chosen[gi] = {"gi": gi, "src": src, "frame": f, "forced": True}
+                chosen[gi] = {"gi": gi, "src": src, "frame": f, "t": ft}
 
         # 歌：強い順に、最小間隔を守って選ぶ
         cand = []
@@ -317,13 +319,13 @@ def main():
         # 長押し（歌のみ）。次のノーツに重ならない長さで、格子に揃える
         out = []
         for k, nt in enumerate(notes):
-            t = float(grid[nt["gi"]])
+            t = nt.get("t", float(grid[nt["gi"]]))
             note = {"time_ms": int(round(t * 1000)), "lane": 0, "type": "tap",
                     "_src": nt["src"], "_pitch": pitch_at(t) if nt["src"] == "vocal" else np.nan}
             if nt["src"] == "vocal":
                 end = sustain_end(nt["frame"])
                 if k + 1 < len(notes):
-                    end = min(end, float(grid[notes[k + 1]["gi"]]) - step)
+                    end = min(end, notes[k + 1].get("t", float(grid[notes[k + 1]["gi"]])) - step)
                 if end - t >= cfg["hold_beats"] * beat_len:
                     eg = int(np.argmin(np.abs(grid - end)))
                     note["type"] = "hold"
