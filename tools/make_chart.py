@@ -4,10 +4,9 @@
 使い方:
   python3 tools/make_chart.py 音源.m4a 出力.json [--title 曲名] [--click-preview 確認用.wav]
 
-レーン（5レーン）:
-  0 = バスドラム（打楽器成分の低域 30–150Hz）
-  1 = 歌（低め） / 2 = 歌（中） / 3 = 歌（高め）  … 倍音成分の 200–4000Hz を歌の代わりに使う
-  4 = スネア・ハイハット（打楽器成分の 1.5kHz 以上）
+タイミングは次の音から検出する:
+  バスドラム（打楽器成分の低域 30–150Hz） / 歌（倍音成分の 200–4000Hz）/ スネア・ハイハット（打楽器成分の 1.5kHz 以上）
+レーン（1〜5）は楽器で固定せず、押しやすさを優先して割り当てる（assign_lanes）。
 難易度:
   EASY   = 拍の頭（1/4音符）に吸着、強い音だけ
   NORMAL = 1/8 に吸着
@@ -31,8 +30,7 @@ DIFFS = {
 }
 # レーンの配分（歌 / バスドラム / スネア・ハイハット）
 SHARE = {"vocal": 0.5, 0: 0.3, 4: 0.2}
-VOCAL = (1, 2, 3)  # 歌のレーン
-PRIORITY = {1: 0, 2: 0, 3: 0, 0: 1, 4: 2}  # 同時刻に多すぎる場合、歌 > バスドラ > スネア の順に残す
+PRIORITY = {"vocal": 0, 0: 1, 4: 2}  # 同時刻に多すぎる場合、歌 > バスドラ > スネア の順に残す
 
 
 def band_env(S_db, freqs, lo, hi):
@@ -83,6 +81,72 @@ def build_grid(beats_t, sub, duration):
     return np.array(sorted(head) + pts + tail)
 
 
+def assign_lanes(notes, beat_len, seed=0, n_lanes=5):
+    """タイミングは変えずに、押しやすさを優先してレーン1〜5を割り当てる。
+
+    - 同じレーンの速い連打（縦連）を避ける
+    - 5レーンをなるべく均等に使う
+    - 歌は音が上がれば右、下がれば左へ動かす
+    - 同時押しは離れたレーンにする
+    - 長押し中のレーンには置かない
+    - 速い所で端から端への大きな移動を避ける
+    """
+    rng = np.random.default_rng(seed)
+    free_at = [-1.0] * n_lanes      # 長押しが終わる時刻
+    last_t = [-1e9] * n_lanes       # そのレーンを最後に押した時刻
+    count = [0] * n_lanes
+    prev_lane, prev_t = n_lanes // 2, -1e9
+    prev_vlane, prev_pitch = None, None
+    i = 0
+    while i < len(notes):
+        j = i
+        while j < len(notes) and notes[j]["time_ms"] == notes[i]["time_ms"]:
+            j += 1
+        group = sorted(notes[i:j], key=lambda n: PRIORITY[n["_src"]])
+        t = notes[i]["time_ms"] / 1000
+        chosen = []
+        for n in group:
+            mean = sum(count) / n_lanes
+            best, best_cost = None, 1e9
+            for L in range(n_lanes):
+                if L in chosen or free_at[L] > t - 1e-3:
+                    continue
+                cost = 0.0
+                dt = t - last_t[L]
+                if dt < beat_len * 0.5:
+                    cost += 6.0
+                elif dt < beat_len:
+                    cost += 2.0
+                cost += 1.5 * (count[L] - mean) / (mean + 1)
+                if n["_src"] == "vocal" and prev_vlane is not None:
+                    rel = (n["_pitch"] - prev_pitch) / (prev_pitch + 1e-9)
+                    d = L - prev_vlane
+                    if rel > 0.05 and d <= 0:
+                        cost += 1.5
+                    elif rel < -0.05 and d >= 0:
+                        cost += 1.5
+                if t - prev_t < beat_len * 0.5 and abs(L - prev_lane) >= 3:
+                    cost += 1.5
+                if chosen and abs(L - chosen[0]) < 2:
+                    cost += 2.0
+                cost += rng.uniform(0, 0.3)
+                if cost < best_cost:
+                    best, best_cost = L, cost
+            if best is None:  # すべて長押し中などで空きがない場合
+                best = min((L for L in range(n_lanes) if L not in chosen), key=lambda L: free_at[L])
+            n["lane"] = best + 1
+            chosen.append(best)
+            count[best] += 1
+            last_t[best] = t
+            if n["type"] == "hold":
+                free_at[best] = t + n["duration_ms"] / 1000
+            if n["_src"] == "vocal":
+                prev_vlane, prev_pitch = best, n["_pitch"]
+        prev_lane = chosen[0]
+        prev_t = t
+        i = j
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("audio")
@@ -125,8 +189,6 @@ def main():
     vmask = (freqs >= 200) & (freqs < 4000)
     Hv = np.abs(H[vmask])
     centroid = (freqs[vmask][:, None] * Hv).sum(0) / (Hv.sum(0) + 1e-9)
-    # 歌の高さを3等分してレーン1(低)・2(中)・3(高)に振り分ける境目
-    c_cuts = np.percentile(centroid, [33.3, 66.7])
     vocal_rms = np.sqrt((Hv ** 2).mean(0))
 
     # 3) サビ判定：8拍程度で平滑化した音量の上位30%
@@ -166,7 +228,7 @@ def main():
                 on_beat = np.min(np.abs(beats_t - grid[gi])) < step * 0.25
                 if on_beat:
                     score *= 1.2                          # 拍の頭を優先してリズム感を出す
-                lane = (1 + int(np.searchsorted(c_cuts, centroid[f]))) if key == "vocal" else key
+                lane = key  # ここでは音の種類（歌/バスドラム/スネア）。実際のレーンは最後に決める
                 scored.append((score, gi, lane, f, val))
             scored.sort(reverse=True)
             quota = int(SHARE[key] * nps * duration)
@@ -192,34 +254,16 @@ def main():
         for gi, ns in by_time.items():
             ns.sort(key=lambda n: (PRIORITY[n["lane"]], -n["strength"]))
             kept.extend(ns[:max_simul])
-        kept.sort(key=lambda n: (n["gi"], n["lane"]))
-
-        # 歌レーンが同じ側に4回以上続いたら反対側へ振る
-        run_lane, run, flip = None, 0, False
-        for n in kept:
-            if n["lane"] in VOCAL:
-                if n["lane"] == run_lane:
-                    run += 1
-                    if run >= 3:
-                        # 端のレーンなら中央へ、中央なら交互に左右へずらす
-                        flip = not flip
-                        n["lane"] = 2 if n["lane"] != 2 else (1 if flip else 3)
-                        run_lane, run = n["lane"], 0
-                else:
-                    run_lane, run = n["lane"], 0
-        # 振り替えで同時刻・同レーンが重複したら1つにまとめる
-        uniq = {}
-        for n in kept:
-            uniq.setdefault((n["gi"], n["lane"]), n)
-        kept = sorted(uniq.values(), key=lambda n: (n["gi"], n["lane"]))
+        kept.sort(key=lambda n: (n["gi"], PRIORITY[n["lane"]]))
 
         # 4) 長押し：歌ノーツの後、歌の音量が半分以下に落ちるまでが1拍以上なら hold
         out = []
-        vocal_times = sorted(n["gi"] for n in kept if n["lane"] in VOCAL)
+        vocal_times = sorted(n["gi"] for n in kept if n["lane"] == "vocal")
         for n in kept:
             t = float(grid[n["gi"]])
-            note = {"time_ms": int(round(t * 1000)), "lane": n["lane"], "type": "tap"}
-            if use_hold and n["lane"] in VOCAL:
+            note = {"time_ms": int(round(t * 1000)), "lane": 0, "type": "tap",
+                    "_src": n["lane"], "_pitch": float(centroid[n["frame"]])}
+            if use_hold and n["lane"] == "vocal":
                 f0 = n["frame"]
                 level = vocal_rms[f0]
                 f = f0
@@ -235,6 +279,7 @@ def main():
                     note["type"] = "hold"
                     note["duration_ms"] = int(round((float(grid[eg]) - t) * 1000))
             out.append(note)
+        assign_lanes(out, beat_len, seed=len(name))
         charts[name] = out
 
     data = {
@@ -243,25 +288,30 @@ def main():
         "first_beat_ms": int(round(beats_t[0] * 1000)),
         "tempo_mode": tempo_mode,
         "duration_ms": int(round(duration * 1000)),
-        "lanes": {"0": "バスドラム", "1": "歌（低め）", "2": "歌（中）", "3": "歌（高め）", "4": "スネア・ハイハット"},
+        "lanes": 5,
+        "lane_rule": "レーン1〜5（左から）。楽器ではなく押しやすさで振り分け",
         "audio_offset_ms": 0,
         "note_format": "time_ms=押すタイミング（音源の先頭からのミリ秒）, type=tap|hold, hold のみ duration_ms あり",
         "charts": charts,
     }
+    src_of = {name: [n.pop("_src") for n in ns] for name, ns in charts.items()}
+    for ns in charts.values():
+        for n in ns:
+            n.pop("_pitch")
     with open(args.out, "w", encoding="utf-8") as fp:
         json.dump(data, fp, ensure_ascii=False, indent=1)
 
     print(f"テンポ方式 {tempo_mode} / BPM {tempo:.2f} / 1拍目 {beats_t[0]*1000:.0f}ms / 長さ {duration:.1f}s")
     for name, ns in charts.items():
         holds = sum(1 for n in ns if n["type"] == "hold")
-        lanes = np.bincount([n["lane"] for n in ns], minlength=5).tolist()
+        lanes = np.bincount([n["lane"] for n in ns], minlength=6)[1:].tolist()
         print(f"{name:6s}: {len(ns)}ノーツ（{len(ns)/duration:.2f}/秒, 長押し{holds}）レーン別 {lanes}")
 
     if args.click_preview:
         import soundfile as sf
         ns = charts["NORMAL"]
-        hi = [n["time_ms"] / 1000 for n in ns if n["lane"] in VOCAL]
-        lo = [n["time_ms"] / 1000 for n in ns if n["lane"] in (0, 4)]
+        hi = [n["time_ms"] / 1000 for n, sname in zip(ns, src_of["NORMAL"]) if sname == "vocal"]
+        lo = [n["time_ms"] / 1000 for n, sname in zip(ns, src_of["NORMAL"]) if sname != "vocal"]
         c1 = librosa.clicks(times=hi, sr=SR, click_freq=2000, length=len(y))
         c2 = librosa.clicks(times=lo, sr=SR, click_freq=800, length=len(y))
         mix = y / (np.abs(y).max() + 1e-9) * 0.7 + (c1 + c2) * 0.35
